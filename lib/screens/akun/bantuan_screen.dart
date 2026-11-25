@@ -9,7 +9,7 @@ class BantuanScreen extends StatelessWidget {
     if (context.canPop()) {
       context.pop();
     } else {
-      context.go('/akun');
+      context.goNamed('account');
     }
   }
 

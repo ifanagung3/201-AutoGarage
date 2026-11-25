@@ -1,5 +1,22 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+abstract final class BookingStatus {
+  static const waiting = 'Menunggu';
+  static const inspection = 'Proses Pengecekan';
+  static const inProgress = 'Sedang Dikerjakan';
+  static const qualityCheck = 'Quality Check';
+  static const completed = 'Selesai';
+  static const cancelled = 'Dibatalkan';
+
+  static const processing = [inspection, inProgress, qualityCheck];
+  static const active = [
+    waiting,
+    ...processing,
+  ];
+  static const history = [completed, cancelled];
+  static const all = [...active, ...history];
+}
+
 class BookingModel {
   final String id;
   final String userId;
@@ -58,7 +75,7 @@ class BookingModel {
           (data['bookingDate'] as Timestamp?)?.toDate() ?? DateTime.now(),
       bookingTime: data['bookingTime'] ?? '09:00',
       estimatedCost: (data['estimatedCost'] ?? 0).toDouble(),
-      status: data['status'] ?? 'Menunggu',
+      status: data['status'] ?? BookingStatus.waiting,
       currentStep: data['currentStep'] ?? 1,
       totalSteps: data['totalSteps'] ?? 5,
       notes: data['notes'],

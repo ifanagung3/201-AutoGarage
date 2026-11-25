@@ -36,7 +36,10 @@ class OnboardingScreen extends StatelessWidget {
                       color: primaryBlue,
                       letterSpacing: -0.5,
                     ),
-                  ).animate().fadeIn(duration: 400.ms).slideY(begin: 0.2, end: 0),
+                  )
+                      .animate()
+                      .fadeIn(duration: 400.ms)
+                      .slideY(begin: 0.2, end: 0),
                   const SizedBox(height: 14),
                   Text(
                     'Cara tercepat untuk memesan layanan bengkel mobil tanpa repot menunggu atau menanti kepastian harga.',
@@ -49,16 +52,18 @@ class OnboardingScreen extends StatelessWidget {
                   const SizedBox(height: 28),
                   // "Let's Started ->" button
                   InkWell(
-                    onTap: () => context.go('/sign-in'),
+                    onTap: () => context.goNamed('signIn'),
                     borderRadius: BorderRadius.circular(12),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 13),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 22, vertical: 13),
                       decoration: BoxDecoration(
                         gradient: buttonGradient,
                         borderRadius: BorderRadius.circular(12),
                         boxShadow: [
                           BoxShadow(
-                            color: const Color(0xFF3B82F6).withValues(alpha: 0.35),
+                            color:
+                                const Color(0xFF3B82F6).withValues(alpha: 0.35),
                             blurRadius: 14,
                             offset: const Offset(0, 6),
                           ),
@@ -84,7 +89,10 @@ class OnboardingScreen extends StatelessWidget {
                         ],
                       ),
                     ),
-                  ).animate().fadeIn(delay: 300.ms, duration: 400.ms).scale(begin: const Offset(0.95, 0.95)),
+                  )
+                      .animate()
+                      .fadeIn(delay: 300.ms, duration: 400.ms)
+                      .scale(begin: const Offset(0.95, 0.95)),
                 ],
               ),
             ),
@@ -97,7 +105,10 @@ class OnboardingScreen extends StatelessWidget {
                 fit: BoxFit.contain,
                 width: MediaQuery.of(context).size.width,
               ),
-            ).animate().fadeIn(delay: 200.ms, duration: 600.ms).slideY(begin: 0.1, end: 0),
+            )
+                .animate()
+                .fadeIn(delay: 200.ms, duration: 600.ms)
+                .slideY(begin: 0.1, end: 0),
           ],
         ),
       ),

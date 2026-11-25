@@ -16,18 +16,18 @@ class _SplashScreenState extends State<SplashScreen> {
     super.initState();
     Future.delayed(const Duration(milliseconds: 2200), () async {
       if (!mounted) return;
-      final user = AuthService().currentUser;
+      final user = AuthService.instance.currentUser;
       if (user == null) {
-        context.go('/onboarding');
+        context.goNamed('onboarding');
         return;
       }
       // Baca role dari Firestore
-      final role = await AuthService().getUserRole(user.uid);
+      final role = await AuthService.instance.getUserRole(user.uid);
       if (!mounted) return;
       if (role == 'admin') {
-        context.go('/admin');
+        context.goNamed('adminDashboard');
       } else {
-        context.go('/home');
+        context.goNamed('home');
       }
     });
   }
@@ -41,10 +41,10 @@ class _SplashScreenState extends State<SplashScreen> {
           'assets/images/splash_logo.png',
           width: 220,
           fit: BoxFit.contain,
-        )
-            .animate()
-            .fadeIn(duration: 600.ms)
-            .scale(begin: const Offset(0.85, 0.85), duration: 700.ms, curve: Curves.easeOutBack),
+        ).animate().fadeIn(duration: 600.ms).scale(
+            begin: const Offset(0.85, 0.85),
+            duration: 700.ms,
+            curve: Curves.easeOutBack),
       ),
     );
   }

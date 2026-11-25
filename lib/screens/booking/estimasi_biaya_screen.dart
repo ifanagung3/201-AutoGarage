@@ -115,7 +115,7 @@ class _EstimasiBiayaScreenState extends State<EstimasiBiayaScreen> {
     if (context.canPop()) {
       context.pop();
     } else {
-      context.go('/home');
+      context.goNamed('home');
     }
   }
 
@@ -192,7 +192,9 @@ class _EstimasiBiayaScreenState extends State<EstimasiBiayaScreen> {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            'Algoritma Random Forest Regression (Akurasi R² ${metrics['rSquared']})',
+                            metrics.rSquared == null
+                                ? 'Random Forest Regression • belum dievaluasi'
+                                : 'Random Forest Regression • R² ${metrics.rSquared!.toStringAsFixed(3)}',
                             style: GoogleFonts.poppins(
                               fontSize: 12,
                               color: Colors.white.withValues(alpha: 0.9),
@@ -341,6 +343,14 @@ class _EstimasiBiayaScreenState extends State<EstimasiBiayaScreen> {
                             ),
                           ),
                         ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Tipe kendaraan memengaruhi bobot estimasi; biaya akhir dikonfirmasi bengkel.',
+                        style: GoogleFonts.poppins(
+                          fontSize: 11,
+                          color: AppColors.textMuted,
+                        ),
                       ),
                       const SizedBox(height: 16),
 
@@ -568,16 +578,18 @@ class _EstimasiBiayaScreenState extends State<EstimasiBiayaScreen> {
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 10, vertical: 4),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF10B981)
-                                  .withValues(alpha: 0.1),
+                              color: AppColors.softBg,
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
-                              'Akurasi 94%',
+                              metrics.sampleCount == 0
+                                  ? 'Belum dievaluasi'
+                                  : '${metrics.sampleCount} data evaluasi',
                               style: GoogleFonts.poppins(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: const Color(0xFF10B981)),
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textMuted,
+                              ),
                             ),
                           ),
                         ],
@@ -642,16 +654,41 @@ class _EstimasiBiayaScreenState extends State<EstimasiBiayaScreen> {
                           color: AppColors.softBg,
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceAround,
+                        child: Column(
                           children: [
-                            _MetricItem(
-                                label: 'MAPE Error',
-                                value: '${metrics['mape']}%'),
-                            _MetricItem(
-                                label: 'R-Squared',
-                                value: '${metrics['rSquared']}'),
-                            _MetricItem(label: 'RMSE', value: 'Rp 18.5k'),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceAround,
+                              children: [
+                                _MetricItem(
+                                  label: 'MAPE',
+                                  value: metrics.mape == null
+                                      ? '—'
+                                      : '${metrics.mape!.toStringAsFixed(2)}%',
+                                ),
+                                _MetricItem(
+                                  label: 'R-Squared',
+                                  value: metrics.rSquared?.toStringAsFixed(3) ??
+                                      '—',
+                                ),
+                                _MetricItem(
+                                  label: 'RMSE',
+                                  value: metrics.rmse == null
+                                      ? '—'
+                                      : _currencyFormat.format(metrics.rmse),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              metrics.sampleCount == 0
+                                  ? 'Metrik belum tersedia; evaluasi memerlukan data biaya aktual.'
+                                  : 'Dihitung dari ${metrics.sampleCount} sampel evaluasi.',
+                              textAlign: TextAlign.center,
+                              style: GoogleFonts.poppins(
+                                fontSize: 10,
+                                color: AppColors.textMuted,
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -666,7 +703,7 @@ class _EstimasiBiayaScreenState extends State<EstimasiBiayaScreen> {
                   height: 52,
                   child: ElevatedButton(
                     onPressed: () {
-                      context.go('/booking/layanan');
+                      context.goNamed('bookingService');
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFFFF3B45),

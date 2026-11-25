@@ -41,7 +41,7 @@
    ```bash
    python app.py
    ```
-   *Server akan berjalan di `http://0.0.0.0:5000` (atau `http://10.0.2.2:5000` untuk Emulator Android).*
+   *Server lokal berjalan di `http://0.0.0.0:5000` (atau `http://10.0.2.2:5000` untuk Emulator Android). HTTP lokal hanya dapat dipakai pada build debug; build release memerlukan URL HTTPS yang di-deploy melalui `--dart-define=ML_API_URL=<URL-HTTPS>/predict`.*
 
 ---
 

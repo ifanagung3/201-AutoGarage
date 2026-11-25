@@ -14,7 +14,7 @@ class RiwayatDetailScreen extends StatelessWidget {
     if (context.canPop()) {
       context.pop();
     } else {
-      context.go('/riwayat');
+      context.goNamed('serviceHistory');
     }
   }
 
@@ -33,8 +33,8 @@ class RiwayatDetailScreen extends StatelessWidget {
         : 'Tanggal Servis';
     final bookingTime = booking?.bookingTime ?? '09:00';
     final cost = booking?.estimatedCost ?? 0.0;
-    final status = booking?.status ?? 'Selesai';
-    final isCompleted = status == 'Selesai';
+    final status = booking?.status ?? BookingStatus.completed;
+    final isCompleted = status == BookingStatus.completed;
 
     return PopScope(
       canPop: false,
@@ -236,7 +236,7 @@ class RiwayatDetailScreen extends StatelessWidget {
                 width: double.infinity,
                 height: 52,
                 child: ElevatedButton.icon(
-                  onPressed: () => context.go('/estimasi'),
+                  onPressed: () => context.goNamed('costEstimate'),
                   icon: const Icon(Icons.refresh_rounded, color: Colors.white),
                   label: Text(
                     'Booking Servis Lagi',

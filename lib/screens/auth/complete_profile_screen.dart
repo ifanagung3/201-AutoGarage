@@ -1,8 +1,7 @@
+import '../../core/config/firebase_backend.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../services/user_profile_service.dart';
 import 'auth_visuals.dart';
 
@@ -22,7 +21,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
     if (context.canPop()) {
       context.pop();
     } else {
-      context.go('/home');
+      context.goNamed('registerVehicle');
     }
   }
 
@@ -37,10 +36,10 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
 
     setState(() => _isLoading = true);
     try {
-      final user = FirebaseAuth.instance.currentUser;
+      final user = FirebaseBackend.auth.currentUser;
       if (user != null) {
         await UserProfileService.ensure(user);
-        await FirebaseFirestore.instance
+        await FirebaseBackend.firestore
             .collection('users')
             .doc(user.uid)
             .update({
@@ -48,7 +47,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
           'address': _addressController.text.trim(),
           'profileCompleted': true,
         });
-        if (mounted) context.go('/home');
+        if (mounted) context.goNamed('registerVehicle');
       }
     } catch (e) {
       if (mounted) {
@@ -197,7 +196,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                     // Skip Button
                     Center(
                       child: TextButton(
-                        onPressed: () => context.go('/home'),
+                        onPressed: () => context.goNamed('registerVehicle'),
                         child: Text(
                           'Lewati',
                           style: GoogleFonts.poppins(

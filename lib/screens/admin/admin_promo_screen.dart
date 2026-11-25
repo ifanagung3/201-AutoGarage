@@ -1,3 +1,4 @@
+import '../../core/config/firebase_backend.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/app_colors.dart';
@@ -11,7 +12,7 @@ class AdminPromoScreen extends StatefulWidget {
 }
 
 class _AdminPromoScreenState extends State<AdminPromoScreen> {
-  final FirebaseFirestore _db = FirebaseFirestore.instance;
+  final FirebaseFirestore _db = FirebaseBackend.firestore;
 
   Stream<List<Map<String, dynamic>>> _streamPromos() {
     return _db.collection('promos').snapshots().map((snapshot) {

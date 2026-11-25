@@ -19,7 +19,7 @@ class _OtpScreenState extends State<OtpScreen> {
     if (context.canPop()) {
       context.pop();
     } else {
-      context.go('/sign-up');
+      context.goNamed('signUp');
     }
   }
 
@@ -154,7 +154,7 @@ class _OtpScreenState extends State<OtpScreen> {
                       onPressed: () {
                         final otp = _controllers.map((c) => c.text).join();
                         if (otp.length == 4) {
-                          context.go('/home');
+                          context.goNamed('home');
                         } else {
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(

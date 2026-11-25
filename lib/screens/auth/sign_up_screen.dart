@@ -25,7 +25,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
     if (context.canPop()) {
       context.pop();
     } else {
-      context.go('/sign-in');
+      context.goNamed('signIn');
     }
   }
 
@@ -48,13 +48,16 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
     setState(() => _isLoading = true);
     try {
-      await AuthService.instance.signUpWithEmail(
+      final credential = await AuthService.instance.signUpWithEmail(
         name: _nameController.text.trim(),
         email: _emailController.text.trim(),
         password: _passwordController.text,
       );
 
-      if (mounted) context.go('/complete-profile');
+      if (mounted) {
+        final verified = credential.user?.emailVerified ?? false;
+        context.goNamed(verified ? 'completeProfile' : 'verifyEmail');
+      }
     } on FirebaseAuthException catch (e) {
       String msg = 'Registrasi gagal';
       if (e.code == 'email-already-in-use') msg = 'Email sudah terdaftar';

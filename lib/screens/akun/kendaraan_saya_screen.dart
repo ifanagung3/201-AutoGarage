@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/app_colors.dart';
@@ -6,18 +6,30 @@ import '../../models/vehicle_model.dart';
 import '../../services/vehicle_service.dart';
 
 class KendaraanSayaScreen extends StatefulWidget {
-  const KendaraanSayaScreen({super.key});
+  const KendaraanSayaScreen({super.key, this.registration = false});
+
+  final bool registration;
 
   @override
   State<KendaraanSayaScreen> createState() => _KendaraanSayaScreenState();
 }
 
 class _KendaraanSayaScreenState extends State<KendaraanSayaScreen> {
+  @override
+  void initState() {
+    super.initState();
+    if (widget.registration) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _showVehicleDialog();
+      });
+    }
+  }
+
   void _handleBack() {
     if (context.canPop()) {
       context.pop();
     } else {
-      context.go('/akun');
+      context.goNamed(widget.registration ? 'completeProfile' : 'account');
     }
   }
 
@@ -38,6 +50,8 @@ class _KendaraanSayaScreenState extends State<KendaraanSayaScreen> {
     final maxYear = DateTime.now().year + 1;
 
     showModalBottomSheet(
+      isDismissible: false,
+      enableDrag: false,
       context: context,
       isScrollControlled: true,
       backgroundColor: AppColors.cardBg,
@@ -75,7 +89,7 @@ class _KendaraanSayaScreenState extends State<KendaraanSayaScreen> {
                         ),
                         IconButton(
                           icon: const Icon(Icons.close),
-                          onPressed: () => Navigator.pop(ctx),
+                          onPressed: isSaving ? null : () => Navigator.pop(ctx),
                         ),
                       ],
                     ),
@@ -169,34 +183,35 @@ class _KendaraanSayaScreenState extends State<KendaraanSayaScreen> {
 
                                 try {
                                   if (isEditing) {
-                                    await VehicleService.instance
-                                        .updateVehicle(
+                                    await VehicleService.instance.updateVehicle(
                                       vehicleId: vehicle.id,
                                       brand: brandController.text.trim(),
                                       model: modelController.text.trim(),
-                                      platNumber:
-                                          platController.text.trim(),
-                                      year: int.parse(
-                                          yearController.text.trim()),
-                                      kilometer: int.parse(
-                                          kmController.text.trim()),
+                                      platNumber: platController.text.trim(),
+                                      year:
+                                          int.parse(yearController.text.trim()),
+                                      kilometer:
+                                          int.parse(kmController.text.trim()),
                                     );
                                   } else {
                                     await VehicleService.instance.addVehicle(
                                       brand: brandController.text.trim(),
                                       model: modelController.text.trim(),
-                                      platNumber:
-                                          platController.text.trim(),
-                                      year: int.parse(
-                                          yearController.text.trim()),
-                                      kilometer: int.parse(
-                                          kmController.text.trim()),
+                                      platNumber: platController.text.trim(),
+                                      year:
+                                          int.parse(yearController.text.trim()),
+                                      kilometer:
+                                          int.parse(kmController.text.trim()),
                                     );
                                   }
 
-                                  if (ctx.mounted) {
+                                  if (ctx.mounted && mounted) {
                                     Navigator.pop(ctx);
-                                    ScaffoldMessenger.of(ctx).showSnackBar(
+                                    if (widget.registration) {
+                                      context.goNamed('home');
+                                      return;
+                                    }
+                                    ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
                                         content: Text(isEditing
                                             ? 'Kendaraan berhasil diperbarui!'
@@ -206,12 +221,11 @@ class _KendaraanSayaScreenState extends State<KendaraanSayaScreen> {
                                     );
                                   }
                                 } catch (e) {
-                                  setModalState(() => isSaving = false);
                                   if (ctx.mounted) {
+                                    setModalState(() => isSaving = false);
                                     ScaffoldMessenger.of(ctx).showSnackBar(
                                       SnackBar(
-                                        content:
-                                            Text('Gagal menyimpan: $e'),
+                                        content: Text('Gagal menyimpan: $e'),
                                         backgroundColor: Colors.red,
                                       ),
                                     );
@@ -271,8 +285,7 @@ class _KendaraanSayaScreenState extends State<KendaraanSayaScreen> {
             child: const Text('Batal'),
           ),
           ElevatedButton(
-            style:
-                ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
             onPressed: () async {
               Navigator.pop(ctx);
               try {
@@ -296,8 +309,7 @@ class _KendaraanSayaScreenState extends State<KendaraanSayaScreen> {
                 }
               }
             },
-            child: const Text('Hapus',
-                style: TextStyle(color: Colors.white)),
+            child: const Text('Hapus', style: TextStyle(color: Colors.white)),
           ),
         ],
       ),
@@ -317,15 +329,14 @@ class _KendaraanSayaScreenState extends State<KendaraanSayaScreen> {
           backgroundColor: AppColors.cardBg,
           elevation: 0,
           title: Text(
-            'Kendaraan Saya',
+            widget.registration ? 'Daftarkan Kendaraan Anda' : 'Kendaraan Saya',
             style: GoogleFonts.poppins(
               color: AppColors.textPrimary,
               fontWeight: FontWeight.bold,
             ),
           ),
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back,
-                color: AppColors.textPrimary),
+            icon: const Icon(Icons.arrow_back, color: AppColors.textPrimary),
             onPressed: _handleBack,
           ),
         ),
@@ -334,8 +345,7 @@ class _KendaraanSayaScreenState extends State<KendaraanSayaScreen> {
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
               return const Center(
-                child: CircularProgressIndicator(
-                    color: Color(0xFFFF3B45)),
+                child: CircularProgressIndicator(color: Color(0xFFFF3B45)),
               );
             }
 
@@ -346,8 +356,7 @@ class _KendaraanSayaScreenState extends State<KendaraanSayaScreen> {
                   child: Text(
                     'Gagal memuat kendaraan: ${snapshot.error}',
                     textAlign: TextAlign.center,
-                    style:
-                        GoogleFonts.poppins(color: Colors.red[700]),
+                    style: GoogleFonts.poppins(color: Colors.red[700]),
                   ),
                 ),
               );
@@ -383,8 +392,7 @@ class _KendaraanSayaScreenState extends State<KendaraanSayaScreen> {
                     const SizedBox(height: 20),
                     ElevatedButton.icon(
                       onPressed: () => _showVehicleDialog(),
-                      icon:
-                          const Icon(Icons.add, color: Colors.white),
+                      icon: const Icon(Icons.add, color: Colors.white),
                       label: Text('Tambah Kendaraan',
                           style: GoogleFonts.poppins(
                               color: Colors.white,
@@ -406,8 +414,7 @@ class _KendaraanSayaScreenState extends State<KendaraanSayaScreen> {
             return ListView.separated(
               padding: const EdgeInsets.all(20),
               itemCount: vehicles.length,
-              separatorBuilder: (_, __) =>
-                  const SizedBox(height: 12),
+              separatorBuilder: (_, __) => const SizedBox(height: 12),
               itemBuilder: (context, index) {
                 final vehicle = vehicles[index];
                 return Card(
@@ -422,8 +429,8 @@ class _KendaraanSayaScreenState extends State<KendaraanSayaScreen> {
                         Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFF3B45)
-                                .withValues(alpha: 0.1),
+                            color:
+                                const Color(0xFFFF3B45).withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: const Icon(
@@ -467,8 +474,7 @@ class _KendaraanSayaScreenState extends State<KendaraanSayaScreen> {
                         IconButton(
                           icon: const Icon(Icons.edit_outlined,
                               color: Color(0xFFFF3B45)),
-                          onPressed: () =>
-                              _showVehicleDialog(vehicle: vehicle),
+                          onPressed: () => _showVehicleDialog(vehicle: vehicle),
                         ),
                         IconButton(
                           icon: const Icon(Icons.delete_outline,
@@ -489,8 +495,7 @@ class _KendaraanSayaScreenState extends State<KendaraanSayaScreen> {
           icon: const Icon(Icons.add, color: Colors.white),
           label: Text('Tambah',
               style: GoogleFonts.poppins(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold)),
+                  color: Colors.white, fontWeight: FontWeight.bold)),
         ),
       ),
     );

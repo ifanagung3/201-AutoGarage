@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'dart:developer' as developer;
+import 'dart:math' as math;
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../models/service_estimation_model.dart';
 import 'cache_service.dart';
@@ -15,6 +17,30 @@ class MlApiPredictionResult {
     required this.estimatedDuration,
     required this.recommendation,
     required this.isFromRemoteApi,
+  });
+}
+
+class ModelEvaluationSample {
+  final ServiceEstimationInput input;
+  final double actualCost;
+
+  const ModelEvaluationSample({
+    required this.input,
+    required this.actualCost,
+  });
+}
+
+class ModelEvaluationMetrics {
+  final int sampleCount;
+  final double? mape;
+  final double? rSquared;
+  final double? rmse;
+
+  const ModelEvaluationMetrics({
+    required this.sampleCount,
+    required this.mape,
+    required this.rSquared,
+    required this.rmse,
   });
 }
 
@@ -57,11 +83,17 @@ class RandomForestService {
   // Override for a physical device with --dart-define=ML_API_URL=<server URL>.
   String apiUrl = const String.fromEnvironment(
     'ML_API_URL',
-    defaultValue: 'http://10.0.2.2:5000/predict',
+    defaultValue: kDebugMode ? 'http://10.0.2.2:5000/predict' : '',
   );
 
   final List<_DecisionTreeNode> _trees = [];
   final int numTrees = 15;
+  ModelEvaluationMetrics _modelMetrics = const ModelEvaluationMetrics(
+    sampleCount: 0,
+    mape: null,
+    rSquared: null,
+    rmse: null,
+  );
 
   /// Predict via Python REST API Backend (scikit-learn Random Forest)
   Future<MlApiPredictionResult> predictViaApi({
@@ -91,23 +123,42 @@ class RandomForestService {
       return cachedResult;
     }
 
+    final apiUri = Uri.tryParse(apiUrl);
+    if (apiUri == null || !_isAllowedApiUri(apiUri)) {
+      developer.log(
+        'ML API URL must use HTTPS; HTTP is limited to local debug URLs',
+        name: 'RandomForestService',
+      );
+      final result = _predictLocally(
+        carYear: carYear,
+        serviceType: serviceType,
+        mileage: mileage,
+        componentCount: componentCount,
+      );
+      CacheService.instance
+          .set(cacheKey, result, ttl: const Duration(minutes: 2));
+      return result;
+    }
+
     // Retry mechanism with fast timeout for quick responsiveness
     const maxRetries = 1;
     const baseTimeout = Duration(milliseconds: 1500);
 
     for (int attempt = 0; attempt <= maxRetries; attempt++) {
+      final client = http.Client();
       try {
         developer.log(
           'ML API Call attempt ${attempt + 1}/${maxRetries + 1}',
           name: 'RandomForestService',
         );
 
-        final response = await http
-            .post(
-              Uri.parse(apiUrl),
-              headers: {"Content-Type": "application/json"},
-              body: jsonEncode(payload),
-            )
+        final request = http.Request('POST', apiUri)
+          ..followRedirects = false
+          ..headers['Content-Type'] = 'application/json'
+          ..body = jsonEncode(payload);
+        final response = await client
+            .send(request)
+            .then(http.Response.fromStream)
             .timeout(baseTimeout * (attempt + 1));
 
         if (response.statusCode == 200) {
@@ -142,6 +193,8 @@ class RandomForestService {
         if (attempt < maxRetries) {
           await Future.delayed(Duration(milliseconds: 500 * (attempt + 1)));
         }
+      } finally {
+        client.close();
       }
     }
 
@@ -151,7 +204,46 @@ class RandomForestService {
       name: 'RandomForestService',
     );
 
-    final fallbackInput = ServiceEstimationInput(
+    final fallbackResult = _predictLocally(
+      carYear: carYear,
+      serviceType: serviceType,
+      mileage: mileage,
+      componentCount: componentCount,
+    );
+    CacheService.instance
+        .set(cacheKey, fallbackResult, ttl: const Duration(minutes: 2));
+    return fallbackResult;
+  }
+
+  bool _isAllowedApiUri(Uri uri) {
+    if (uri.host.isEmpty || uri.userInfo.isNotEmpty) return false;
+    if (uri.scheme == 'https') return true;
+    if (!kDebugMode || uri.scheme != 'http') return false;
+
+    final host = uri.host.toLowerCase();
+    if (host == 'localhost' || host == '::1' || host == '10.0.2.2') {
+      return true;
+    }
+
+    final octets = host.split('.').map(int.tryParse).toList();
+    if (octets.length != 4 || octets.any((octet) => octet == null)) {
+      return false;
+    }
+    final first = octets[0]!;
+    final second = octets[1]!;
+    return first == 10 ||
+        first == 127 ||
+        (first == 192 && second == 168) ||
+        (first == 172 && second >= 16 && second <= 31);
+  }
+
+  MlApiPredictionResult _predictLocally({
+    required int carYear,
+    required String serviceType,
+    required int mileage,
+    required int componentCount,
+  }) {
+    final input = ServiceEstimationInput(
       category: serviceType,
       vehicleType: 'MPV',
       year: carYear,
@@ -161,20 +253,15 @@ class RandomForestService {
       replaceBrakePad: componentCount >= 3,
       replaceSparkPlugs: componentCount >= 4,
     );
+    final result = predictCost(input);
 
-    final localRes = predictCost(fallbackInput);
-
-    final fallbackResult = MlApiPredictionResult(
-      estimatedCost: localRes.estimatedCost,
-      estimatedDuration: (localRes.estimatedDurationMinutes / 60.0),
+    return MlApiPredictionResult(
+      estimatedCost: result.estimatedCost,
+      estimatedDuration: result.estimatedDurationMinutes / 60.0,
       recommendation:
-          "Disarankan melakukan pemeriksaan filter udara & pembersihan komponen berkala",
+          'Disarankan melakukan pemeriksaan filter udara & pembersihan komponen berkala',
       isFromRemoteApi: false,
     );
-
-    CacheService.instance
-        .set(cacheKey, fallbackResult, ttl: const Duration(minutes: 2));
-    return fallbackResult;
   }
 
   // ---------------------------------------------------------------------------
@@ -476,10 +563,18 @@ class RandomForestService {
 
     final currentYear = DateTime.now().year;
     final ageYears = (currentYear - input.year).clamp(0, 30).toDouble();
+    final vehicleTypeIndex = switch (input.vehicleType) {
+      'MPV' => 0.0,
+      'SUV' => 1.0,
+      'Sedan' => 2.0,
+      'Hatchback' => 3.0,
+      'City Car' => 4.0,
+      _ => 0.0,
+    };
 
     return [
       categoryIndex,
-      0.0,
+      vehicleTypeIndex,
       ageYears,
       input.kilometer.toDouble(),
       input.replaceEngineOil ? 1.0 : 0.0,
@@ -536,7 +631,18 @@ class RandomForestService {
     if (input.replaceBrakePad) sparepartCost += 220000;
     if (input.replaceSparkPlugs) sparepartCost += 120000;
 
-    double rawEstimate = forestAverage + laborCost + sparepartCost;
+    // Apply a transparent size-class estimate until the model has labeled
+    // training data for vehicle type.
+    final vehicleAdjustment = switch (input.vehicleType) {
+      'MPV' => 1.0,
+      'SUV' => 1.12,
+      'Sedan' => 1.05,
+      'Hatchback' => 0.95,
+      'City Car' => 0.90,
+      _ => 1.0,
+    };
+    double rawEstimate =
+        forestAverage * vehicleAdjustment + laborCost + sparepartCost;
     double finalEstimate = (rawEstimate / 5000).round() * 5000;
 
     return ServiceEstimationResult(
@@ -546,22 +652,52 @@ class RandomForestService {
       laborCost: laborCost,
       sparepartCost: sparepartCost,
       estimatedDurationMinutes: duration,
-      confidenceScore: 0.94,
-      featureImportance: {
-        'Jenis Layanan': 0.42,
-        'Komponen Sparepart': 0.28,
-        'Usia / Kilometer': 0.30,
-      },
+      confidenceScore: null,
+      featureImportance: const {},
     );
   }
 
-  Map<String, dynamic> getModelMetrics() {
-    return {
-      'algorithm': 'Random Forest Regression',
-      'numTrees': numTrees,
-      'mape': 4.82,
-      'rSquared': 0.938,
-      'rmse': 18500.0,
-    };
+  ModelEvaluationMetrics evaluateModel(
+    List<ModelEvaluationSample> samples,
+  ) {
+    if (samples.isEmpty) {
+      throw ArgumentError.value(samples, 'samples', 'Tidak boleh kosong');
+    }
+
+    var absolutePercentageError = 0.0;
+    var squaredError = 0.0;
+    var meanActual = 0.0;
+    for (final sample in samples) {
+      if (!sample.actualCost.isFinite || sample.actualCost <= 0) {
+        throw ArgumentError.value(
+          sample.actualCost,
+          'actualCost',
+          'Harus berupa angka positif yang valid',
+        );
+      }
+      meanActual += sample.actualCost;
+    }
+    meanActual /= samples.length;
+
+    var totalSumOfSquares = 0.0;
+    for (final sample in samples) {
+      final prediction = predictCost(sample.input).estimatedCost;
+      final error = prediction - sample.actualCost;
+      absolutePercentageError += error.abs() / sample.actualCost;
+      squaredError += error * error;
+      totalSumOfSquares +=
+          (sample.actualCost - meanActual) * (sample.actualCost - meanActual);
+    }
+
+    _modelMetrics = ModelEvaluationMetrics(
+      sampleCount: samples.length,
+      mape: absolutePercentageError / samples.length * 100,
+      rSquared:
+          totalSumOfSquares == 0 ? null : 1 - squaredError / totalSumOfSquares,
+      rmse: math.sqrt(squaredError / samples.length),
+    );
+    return _modelMetrics;
   }
+
+  ModelEvaluationMetrics getModelMetrics() => _modelMetrics;
 }

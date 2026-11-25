@@ -30,7 +30,7 @@ class _BookingLayananScreenState extends State<BookingLayananScreen> {
     if (context.canPop()) {
       context.pop();
     } else {
-      context.go('/home');
+      context.goNamed('home');
     }
   }
 
@@ -105,8 +105,8 @@ class _BookingLayananScreenState extends State<BookingLayananScreen> {
     }
 
     if (!mounted) return;
-    context.push(
-      '/booking/tanggal',
+    context.pushNamed(
+      'bookingDate',
       extra: BookingDraft(
         serviceName: service.name,
         serviceOption: option,
@@ -179,7 +179,7 @@ class _BookingLayananScreenState extends State<BookingLayananScreen> {
                       ),
                     ),
                     TextButton.icon(
-                      onPressed: () => context.push('/akun/kendaraan'),
+                      onPressed: () => context.pushNamed('accountVehicles'),
                       icon: const Icon(Icons.add, size: 18),
                       label: const Text('Tambah'),
                     ),

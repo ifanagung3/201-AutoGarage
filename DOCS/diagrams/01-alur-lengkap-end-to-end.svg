@@ -1,0 +1,475 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1890" width="1600" height="1890">
+  <defs>
+    <style>
+      .font { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+      .title { font-size: 24px; font-weight: 800; fill: #FFFFFF; }
+      .subtitle { font-size: 13px; font-weight: 400; fill: #CBD5E1; }
+      .lane-title { font-size: 15px; font-weight: 700; fill: #FFFFFF; }
+      .lane-sub { font-size: 11px; font-weight: 500; fill: #E2E8F0; }
+      .box-title { font-size: 13px; font-weight: 700; fill: #0F172A; }
+      .box-text { font-size: 11.5px; font-weight: 400; fill: #334155; }
+      .box-code { font-size: 10.5px; font-weight: 600; fill: #475569; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+      .badge-text { font-size: 10px; font-weight: 700; }
+      .edge-label { font-size: 10.5px; font-weight: 600; fill: #475569; }
+      .legend-title { font-size: 12px; font-weight: 700; fill: #0F172A; }
+      .legend-text { font-size: 11px; fill: #334155; }
+    </style>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="115%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.08"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+    </marker>
+    <marker id="arrow-purple" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#7C3AED"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1600" height="1890" fill="#F8FAFC"/>
+
+  <!-- Header Banner -->
+  <rect x="0" y="0" width="1600" height="88" fill="#0F172A"/>
+  <rect x="0" y="84" width="1600" height="4" fill="#FF3B45"/>
+  <text x="40" y="38" class="font title">201 AUTO GARAGE — Alur Lengkap End-to-End (4 Pihak)</text>
+  <text x="40" y="64" class="font subtitle">Swimlane terperinci berdasarkan kode aktual: Auth &amp; Verifikasi Email, Booking + Random Forest, Tolak/Batal, 3 Tahap Mekanik + Loop Update Admin, dan Sinkronisasi Real-Time</text>
+
+  <!-- Swimlane Backgrounds & Headers -->
+  <!-- Lane 1: Pelanggan -->
+  <rect x="40" y="106" width="368" height="1668" rx="12" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.5"/>
+  <path d="M 52 106 H 396 A 12 12 0 0 1 408 118 V 162 H 40 V 118 A 12 12 0 0 1 52 106 Z" fill="#1D4ED8"/>
+  <text x="224" y="131" text-anchor="middle" class="font lane-title">1. PELANGGAN</text>
+  <text x="224" y="150" text-anchor="middle" class="font lane-sub">Aplikasi Flutter (MainShell &amp; Booking Flow)</text>
+
+  <!-- Lane 2: Sistem -->
+  <rect x="424" y="106" width="368" height="1668" rx="12" fill="#F5F3FF" stroke="#DDD6FE" stroke-width="1.5"/>
+  <path d="M 436 106 H 780 A 12 12 0 0 1 792 118 V 162 H 424 V 118 A 12 12 0 0 1 436 106 Z" fill="#6D28D9"/>
+  <text x="608" y="131" text-anchor="middle" class="font lane-title">2. SISTEM (FIREBASE &amp; ML)</text>
+  <text x="608" y="150" text-anchor="middle" class="font lane-sub">Auth, Cloud Firestore Rules, Flask RF + Fallback</text>
+
+  <!-- Lane 3: Admin -->
+  <rect x="808" y="106" width="368" height="1668" rx="12" fill="#FEF2F2" stroke="#FECACA" stroke-width="1.5"/>
+  <path d="M 820 106 H 1164 A 12 12 0 0 1 1176 118 V 162 H 808 V 118 A 12 12 0 0 1 820 106 Z" fill="#DC2626"/>
+  <text x="992" y="131" text-anchor="middle" class="font lane-title">3. ADMIN BENGKEL</text>
+  <text x="992" y="150" text-anchor="middle" class="font lane-sub">AdminShell (Dashboard, Booking, Servis, Estimasi)</text>
+
+  <!-- Lane 4: Mekanik -->
+  <rect x="1192" y="106" width="368" height="1668" rx="12" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.5" stroke-dasharray="8,5"/>
+  <path d="M 1204 106 H 1548 A 12 12 0 0 1 1560 118 V 162 H 1192 V 118 A 12 12 0 0 1 1204 106 Z" fill="#047857"/>
+  <text x="1376" y="131" text-anchor="middle" class="font lane-title">4. MEKANIK (PROSES BENGKEL)</text>
+  <text x="1376" y="150" text-anchor="middle" class="font lane-sub">Eksekusi Fisik — Belum Ada Akun/Role Mekanik di App</text>
+
+  <!-- ==================== BAND 1: AUTH & VERIFIKASI ==================== -->
+  <!-- Pelanggan: Auth -->
+  <g filter="url(#shadow)">
+    <rect x="64" y="182" width="320" height="104" rx="10" fill="#FFFFFF" stroke="#3B82F6" stroke-width="1.5"/>
+    <text x="80" y="204" class="font box-title">1. Registrasi / Login &amp; Data Kendaraan</text>
+    <text x="80" y="224" class="font box-text">• Login Email/Password atau Google Sign-In</text>
+    <text x="80" y="241" class="font box-text">• Wajib verifikasi email (/verify-email)</text>
+    <text x="80" y="258" class="font box-text">• Lengkapi profil &amp; tambah mobil (KendaraanSaya)</text>
+    <text x="80" y="275" class="font box-code">brand, model, platNumber, year, kilometer</text>
+  </g>
+
+  <!-- Sistem: Firebase Auth & Profile -->
+  <g filter="url(#shadow)">
+    <rect x="448" y="182" width="320" height="104" rx="10" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.5"/>
+    <text x="464" y="204" class="font box-title">Firebase Auth &amp; Profil Pengguna</text>
+    <text x="464" y="224" class="font box-text">• Simpan users/{uid} (role: 'user' | 'customer')</text>
+    <text x="464" y="241" class="font box-text">• Cek email_verified == true (Router &amp; Rules)</text>
+    <text x="464" y="258" class="font box-text">• Simpan kendaraan di koleksi vehicles/{id}</text>
+    <text x="464" y="275" class="font box-code">Blokir akses jika email belum terverifikasi</text>
+  </g>
+
+  <!-- Admin: Login -->
+  <g filter="url(#shadow)">
+    <rect x="832" y="182" width="320" height="104" rx="10" fill="#FFFFFF" stroke="#EF4444" stroke-width="1.5"/>
+    <text x="848" y="204" class="font box-title">Login Panel Admin (/admin-login)</text>
+    <text x="848" y="224" class="font box-text">• Masuk akun admin terverifikasi email</text>
+    <text x="848" y="241" class="font box-text">• Cek users/{uid}.role == 'admin' (AdminAccess)</text>
+    <text x="848" y="258" class="font box-text">• Validasi langsung ke server (Source.server)</text>
+    <text x="848" y="275" class="font box-code">Non-admin otomatis diarahkan ke /home</text>
+  </g>
+
+  <!-- Arrows Band 1 -->
+  <line x1="384" y1="234" x2="444" y2="234" stroke="#2563EB" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <line x1="832" y1="234" x2="772" y2="234" stroke="#DC2626" stroke-width="2" marker-end="url(#arrow-red)"/>
+  <text x="802" y="226" text-anchor="middle" class="font edge-label">Cek role</text>
+
+  <!-- ==================== BAND 2: BOOKING & RANDOM FOREST ==================== -->
+  <!-- Pelanggan: Wizard Booking -->
+  <g filter="url(#shadow)">
+    <rect x="64" y="316" width="320" height="114" rx="10" fill="#FFFFFF" stroke="#3B82F6" stroke-width="1.5"/>
+    <text x="80" y="338" class="font box-title">2. Alur Booking Servis (4 Layar)</text>
+    <text x="80" y="358" class="font box-text">• Pilih kendaraan &amp; 1 dari 10 layanan katalog</text>
+    <text x="80" y="375" class="font box-text">• Jika Tuning ECU → pilih opsi Stage 1 / Stage 2</text>
+    <text x="80" y="392" class="font box-text">• Pilih tanggal &amp; slot jam (08:00 – 16:00 WIB)</text>
+    <text x="80" y="409" class="font box-text">• Masuk layar Konfirmasi (BookingKonfirmasiScreen)</text>
+    <text x="80" y="423" class="font box-code">Opsional: simulasi di Kalkulator /estimasi</text>
+  </g>
+
+  <!-- Sistem: Random Forest Predict -->
+  <g filter="url(#shadow)">
+    <rect x="448" y="316" width="320" height="114" rx="10" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.5"/>
+    <text x="464" y="338" class="font box-title">Prediksi AI — RandomForestService</text>
+    <text x="464" y="358" class="font box-text">• Cek CacheService → HTTP POST /predict (Flask)</text>
+    <text x="464" y="375" class="font box-text">• Timeout 1.5 dtk, retry 1x, cache hasil 10 menit</text>
+    <text x="464" y="392" class="font box-text">• Jika server offline → fallback 15 Decision Trees</text>
+    <text x="464" y="409" class="font box-text">  lokal (TTL 2 mnt). Aktif utk 7 layanan rutin</text>
+    <text x="464" y="423" class="font box-code">Output: estimatedDuration + recommendation</text>
+  </g>
+
+  <!-- Pelanggan: Konfirmasi -->
+  <g filter="url(#shadow)">
+    <rect x="64" y="460" width="320" height="86" rx="10" fill="#FFFFFF" stroke="#3B82F6" stroke-width="1.5"/>
+    <text x="80" y="482" class="font box-title">3. Konfirmasi &amp; Kirim Booking</text>
+    <text x="80" y="502" class="font box-text">• Review harga katalog, durasi AI &amp; rekomendasi</text>
+    <text x="80" y="519" class="font box-text">• Isi catatan keluhan opsional (notes ≤ 1000 char)</text>
+    <text x="80" y="536" class="font box-code">createBooking() → BookingSuksesScreen</text>
+  </g>
+
+  <!-- Sistem: Simpan Booking -->
+  <g filter="url(#shadow)">
+    <rect x="448" y="460" width="320" height="98" rx="10" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.5"/>
+    <text x="464" y="482" class="font box-title">Simpan Dokumen bookings/{id}</text>
+    <text x="464" y="502" class="font box-text">• Validasi firestore.rules (isValidBookingCreate):</text>
+    <text x="464" y="519" class="font box-text">  harga wajib cocok katalog, status = 'Menunggu'</text>
+    <text x="464" y="536" class="font box-code">currentStep: 1, totalSteps: 5, userId == uid</text>
+    <text x="464" y="551" class="font box-text">• Trigger stream real-time ke Pelanggan &amp; Admin</text>
+  </g>
+
+  <!-- Admin: Booking Manual Walk-in -->
+  <g filter="url(#shadow)">
+    <rect x="832" y="460" width="320" height="98" rx="10" fill="#FFFFFF" stroke="#EF4444" stroke-width="1.5" stroke-dasharray="6,4"/>
+    <rect x="1058" y="468" width="84" height="18" rx="9" fill="#FEE2E2"/>
+    <text x="1100" y="480" text-anchor="middle" class="font badge-text" fill="#B91C1C">JALUR WALK-IN</text>
+    <text x="848" y="482" class="font box-title">Opsi: Tambah Booking Manual</text>
+    <text x="848" y="502" class="font box-text">• Pelanggan datang langsung tanpa akun app</text>
+    <text x="848" y="519" class="font box-text">• Admin isi form di FAB AdminBookingScreen</text>
+    <text x="848" y="536" class="font box-code">createBooking() + patchManualBookingContact()</text>
+    <text x="848" y="551" class="font box-text">• Tersimpan di bookings/{id} status 'Menunggu'</text>
+  </g>
+
+  <!-- Arrows Band 2 -->
+  <line x1="224" y1="286" x2="224" y2="312" stroke="#2563EB" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <line x1="384" y1="358" x2="444" y2="358" stroke="#2563EB" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <text x="414" y="350" text-anchor="middle" class="font edge-label">Fitur</text>
+  <line x1="448" y1="392" x2="388" y2="392" stroke="#7C3AED" stroke-width="2" marker-end="url(#arrow-purple)"/>
+  <text x="414" y="406" text-anchor="middle" class="font edge-label">Prediksi</text>
+  <line x1="224" y1="430" x2="224" y2="456" stroke="#2563EB" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <line x1="384" y1="503" x2="444" y2="503" stroke="#2563EB" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <line x1="832" y1="509" x2="772" y2="509" stroke="#DC2626" stroke-width="1.8" stroke-dasharray="5,3" marker-end="url(#arrow-red)"/>
+
+  <!-- ==================== BAND 3: KEPUTUSAN ADMIN & CABANG BATAL ==================== -->
+  <!-- Admin: Terima Stream -->
+  <g filter="url(#shadow)">
+    <rect x="832" y="586" width="320" height="72" rx="10" fill="#FFFFFF" stroke="#EF4444" stroke-width="1.5"/>
+    <text x="848" y="608" class="font box-title">4. Pantau Booking Masuk (Real-Time)</text>
+    <text x="848" y="627" class="font box-text">• streamAllBookings() tab 'Menunggu' &amp; Dashboard</text>
+    <text x="848" y="644" class="font box-code">Filter: Semua | Menunggu | Proses | Selesai</text>
+  </g>
+
+  <!-- Arrow Sistem Simpan -> Admin Stream -->
+  <path d="M 608 558 V 622 H 828" fill="none" stroke="#7C3AED" stroke-width="2" marker-end="url(#arrow-purple)"/>
+  <text x="720" y="614" text-anchor="middle" class="font edge-label">snapshots() real-time</text>
+
+  <!-- Admin Decision Diamond -->
+  <g filter="url(#shadow)">
+    <polygon points="992,686 1110,734 992,782 874,734" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/>
+    <text x="992" y="730" text-anchor="middle" class="font box-title" fill="#92400E">Terima Booking?</text>
+    <text x="992" y="747" text-anchor="middle" class="font box-text" fill="#92400E">(Terima / Tolak)</text>
+  </g>
+  <line x1="992" y1="658" x2="992" y2="682" stroke="#DC2626" stroke-width="2" marker-end="url(#arrow-red)"/>
+
+  <!-- Branch TOLAK / DIBATALKAN -->
+  <g filter="url(#shadow)">
+    <rect x="448" y="688" width="320" height="92" rx="10" fill="#FFF1F2" stroke="#E11D48" stroke-width="1.8"/>
+    <rect x="676" y="696" width="82" height="18" rx="9" fill="#FFE4E6"/>
+    <text x="717" y="708" text-anchor="middle" class="font badge-text" fill="#BE123C">STEP 0 / BATAL</text>
+    <text x="464" y="710" class="font box-title" fill="#9F1239">Status: 'Dibatalkan'</text>
+    <text x="464" y="729" class="font box-text">• Admin klik Tolak / Batalkan (cancelBooking)</text>
+    <text x="464" y="746" class="font box-text">• Pelanggan: diizinkan rules, belum ada tombol di app</text>
+    <text x="464" y="764" class="font box-code">status: 'Dibatalkan', currentStep: 0 (Terminal)</text>
+  </g>
+  <line x1="874" y1="734" x2="772" y2="734" stroke="#DC2626" stroke-width="2" marker-end="url(#arrow-red)"/>
+  <text x="822" y="726" text-anchor="middle" class="font edge-label" fill="#DC2626">Tolak / Batal</text>
+
+  <!-- Pelanggan: Riwayat Dibatalkan -->
+  <g filter="url(#shadow)">
+    <rect x="64" y="688" width="320" height="92" rx="10" fill="#FFFFFF" stroke="#E11D48" stroke-width="1.5"/>
+    <text x="80" y="710" class="font box-title" fill="#9F1239">Arsip Booking Dibatalkan</text>
+    <text x="80" y="729" class="font box-text">• Otomatis keluar dari Status Servis aktif</text>
+    <text x="80" y="746" class="font box-text">• Masuk RiwayatServis (BookingStatus.history)</text>
+    <text x="80" y="764" class="font box-code">Detail batal tampil di RiwayatDetailScreen</text>
+  </g>
+  <line x1="448" y1="734" x2="388" y2="734" stroke="#DC2626" stroke-width="2" marker-end="url(#arrow-red)"/>
+  <text x="418" y="726" text-anchor="middle" class="font edge-label">Sync</text>
+
+  <!-- ==================== BAND 4: TAHAP 2/5 — PROSES PENGECEKAN ==================== -->
+  <!-- Section Separator Banner -->
+  <rect x="434" y="806" width="1114" height="24" rx="6" fill="#E2E8F0"/>
+  <text x="991" y="822" text-anchor="middle" class="font badge-text" fill="#1E293B">SIKLUS PENGERJAAN 3 TAHAP MEKANIK &amp; LOOP UPDATE STATUS ADMIN (STEP 2 → 3 → 4 → 5)</text>
+
+  <!-- Admin: Terima (Step 2) -->
+  <g filter="url(#shadow)">
+    <rect x="832" y="846" width="320" height="76" rx="10" fill="#FFFFFF" stroke="#059669" stroke-width="1.8"/>
+    <rect x="1074" y="854" width="68" height="18" rx="9" fill="#D1FAE5"/>
+    <text x="1108" y="866" text-anchor="middle" class="font badge-text" fill="#065F46">STEP 2/5</text>
+    <text x="848" y="868" class="font box-title">5. Klik "Terima" Booking</text>
+    <text x="848" y="887" class="font box-text">• Konfirmasi di AdminBookingScreen</text>
+    <text x="848" y="904" class="font box-code">updateBookingStatus(id, 'Proses Pengecekan', 2)</text>
+  </g>
+  <line x1="992" y1="782" x2="992" y2="842" stroke="#059669" stroke-width="2" marker-end="url(#arrow-green)"/>
+  <text x="1028" y="799" class="font edge-label" fill="#059669">Ya (Terima)</text>
+
+  <!-- Sistem: Update Step 2 -->
+  <g filter="url(#shadow)">
+    <rect x="448" y="846" width="320" height="76" rx="10" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.5"/>
+    <text x="464" y="868" class="font box-title">Firestore: 'Proses Pengecekan'</text>
+    <text x="464" y="887" class="font box-text">• currentStep = 2/5 (Progress 40%)</text>
+    <text x="464" y="904" class="font box-text">• Muncul di AdminServisScreen &amp; StatusServisScreen</text>
+  </g>
+  <line x1="832" y1="884" x2="772" y2="884" stroke="#DC2626" stroke-width="2" marker-end="url(#arrow-red)"/>
+
+  <!-- Mekanik: Tugaskan Mekanik (Offline) -->
+  <g filter="url(#shadow)">
+    <rect x="1216" y="846" width="320" height="76" rx="10" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8" stroke-dasharray="6,4"/>
+    <rect x="1426" y="854" width="100" height="18" rx="9" fill="#FEF3C7"/>
+    <text x="1476" y="866" text-anchor="middle" class="font badge-text" fill="#92400E">PROSES OFFLINE</text>
+    <text x="1232" y="868" class="font box-title" fill="#92400E">Tugaskan Mekanik</text>
+    <text x="1232" y="887" class="font box-text">• Koordinasi langsung di bengkel (lisan/SPK)</text>
+    <text x="1232" y="904" class="font box-code">Belum ada field mechanicId di kode app</text>
+  </g>
+  <line x1="1152" y1="884" x2="1212" y2="884" stroke="#D97706" stroke-width="1.8" stroke-dasharray="5,3" marker-end="url(#arrow)"/>
+
+  <!-- Mekanik: Tahap A — Pengecekan -->
+  <g filter="url(#shadow)">
+    <rect x="1216" y="950" width="320" height="86" rx="10" fill="#FFFFFF" stroke="#059669" stroke-width="1.5"/>
+    <rect x="1454" y="958" width="72" height="18" rx="9" fill="#D1FAE5"/>
+    <text x="1490" y="970" text-anchor="middle" class="font badge-text" fill="#065F46">TAHAP A</text>
+    <text x="1232" y="972" class="font box-title">Pengecekan &amp; Diagnosa</text>
+    <text x="1232" y="991" class="font box-text">• Cek fisik kendaraan, rem, oli &amp; keluhan</text>
+    <text x="1232" y="1008" class="font box-text">• Identifikasi kebutuhan suku cadang tambahan</text>
+    <text x="1232" y="1025" class="font box-text">• Laporkan hasil pengecekan ke Admin</text>
+  </g>
+  <line x1="1376" y1="922" x2="1376" y2="946" stroke="#059669" stroke-width="2" marker-end="url(#arrow-green)"/>
+
+  <!-- Admin: 6a Edit Estimasi (opsional) + Update Step 3 -->
+  <g filter="url(#shadow)">
+    <rect x="832" y="946" width="320" height="94" rx="10" fill="#FFFFFF" stroke="#EF4444" stroke-width="1.5"/>
+    <rect x="1074" y="954" width="68" height="18" rx="9" fill="#FEE2E2"/>
+    <text x="1108" y="966" text-anchor="middle" class="font badge-text" fill="#B91C1C">LOOP #1</text>
+    <text x="848" y="968" class="font box-title">6a. Estimasi Biaya &amp; Lanjut Step 3</text>
+    <text x="848" y="987" class="font box-text">• Opsional: ubah estimatedCost di AdminEstimasi</text>
+    <text x="848" y="1004" class="font box-text">• Di AdminServisScreen klik "Lanjut Ke Tahap..."</text>
+    <text x="848" y="1022" class="font box-code">updateBookingStatus(id, 'Sedang Dikerjakan', 3)</text>
+  </g>
+  <line x1="1216" y1="993" x2="1156" y2="993" stroke="#059669" stroke-width="1.8" stroke-dasharray="5,3" marker-end="url(#arrow-green)"/>
+  <text x="1186" y="985" text-anchor="middle" class="font edge-label">Lapor</text>
+
+  <!-- ==================== BAND 5: TAHAP 3/5 — SEDANG DIKERJAKAN ==================== -->
+  <!-- Sistem: Update Step 3 -->
+  <g filter="url(#shadow)">
+    <rect x="448" y="1064" width="320" height="74" rx="10" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.5"/>
+    <text x="464" y="1086" class="font box-title">Firestore: 'Sedang Dikerjakan'</text>
+    <text x="464" y="1105" class="font box-text">• currentStep = 3/5 (Progress 60%)</text>
+    <text x="464" y="1122" class="font box-text">• Opsional menyimpan estimatedCost &amp; updatedAt</text>
+  </g>
+  <path d="M 832 1012 H 796 V 1101 H 772" fill="none" stroke="#DC2626" stroke-width="2" marker-end="url(#arrow-red)"/>
+
+  <!-- Mekanik: Tahap B — Pengerjaan Servis -->
+  <g filter="url(#shadow)">
+    <rect x="1216" y="1158" width="320" height="86" rx="10" fill="#FFFFFF" stroke="#059669" stroke-width="1.5"/>
+    <rect x="1454" y="1166" width="72" height="18" rx="9" fill="#D1FAE5"/>
+    <text x="1490" y="1178" text-anchor="middle" class="font badge-text" fill="#065F46">TAHAP B</text>
+    <text x="1232" y="1180" class="font box-title">Pengerjaan Servis Mobil</text>
+    <text x="1232" y="1199" class="font box-text">• Eksekusi pekerjaan (Tune Up, Oli, AC, Rem,</text>
+    <text x="1232" y="1216" class="font box-text">  Overhaul, ECU Remap, Purging, Downpipe)</text>
+    <text x="1232" y="1233" class="font box-text">• Laporkan pengerjaan selesai ke Admin</text>
+  </g>
+  <line x1="1376" y1="1036" x2="1376" y2="1154" stroke="#059669" stroke-width="2" marker-end="url(#arrow-green)"/>
+
+  <!-- Admin: 6b Update Step 4 -->
+  <g filter="url(#shadow)">
+    <rect x="832" y="1162" width="320" height="78" rx="10" fill="#FFFFFF" stroke="#EF4444" stroke-width="1.5"/>
+    <rect x="1074" y="1170" width="68" height="18" rx="9" fill="#FEE2E2"/>
+    <text x="1108" y="1182" text-anchor="middle" class="font badge-text" fill="#B91C1C">LOOP #2</text>
+    <text x="848" y="1184" class="font box-title">6b. Update ke Quality Check</text>
+    <text x="848" y="1203" class="font box-text">• Di AdminServisScreen klik "Lanjut Ke Tahap..."</text>
+    <text x="848" y="1222" class="font box-code">updateBookingStatus(id, 'Quality Check', 4)</text>
+  </g>
+  <line x1="1216" y1="1201" x2="1156" y2="1201" stroke="#059669" stroke-width="1.8" stroke-dasharray="5,3" marker-end="url(#arrow-green)"/>
+  <text x="1186" y="1193" text-anchor="middle" class="font edge-label">Lapor</text>
+
+  <!-- ==================== BAND 6: TAHAP 4/5 — QUALITY CHECK ==================== -->
+  <!-- Sistem: Update Step 4 -->
+  <g filter="url(#shadow)">
+    <rect x="448" y="1264" width="320" height="72" rx="10" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.5"/>
+    <text x="464" y="1286" class="font box-title">Firestore: 'Quality Check'</text>
+    <text x="464" y="1305" class="font box-text">• currentStep = 4/5 (Progress 80%)</text>
+    <text x="464" y="1322" class="font box-text">• Stream real-time update ke kartu Pelanggan</text>
+  </g>
+  <path d="M 832 1216 H 796 V 1300 H 772" fill="none" stroke="#DC2626" stroke-width="2" marker-end="url(#arrow-red)"/>
+
+  <!-- Mekanik: Tahap C — Quality Check -->
+  <g filter="url(#shadow)">
+    <rect x="1216" y="1358" width="320" height="82" rx="10" fill="#FFFFFF" stroke="#059669" stroke-width="1.5"/>
+    <rect x="1454" y="1366" width="72" height="18" rx="9" fill="#D1FAE5"/>
+    <text x="1490" y="1378" text-anchor="middle" class="font badge-text" fill="#065F46">TAHAP C</text>
+    <text x="1232" y="1380" class="font box-title">Quality Check (Uji Akhir)</text>
+    <text x="1232" y="1399" class="font box-text">• Uji fungsi, tes jalan/dyno, kebersihan kabin</text>
+    <text x="1232" y="1416" class="font box-text">• Konfirmasi kendaraan siap diserahkan ke Admin</text>
+  </g>
+  <line x1="1376" y1="1244" x2="1376" y2="1354" stroke="#059669" stroke-width="2" marker-end="url(#arrow-green)"/>
+
+  <!-- Admin: 6c Update Step 5 -->
+  <g filter="url(#shadow)">
+    <rect x="832" y="1360" width="320" height="78" rx="10" fill="#FFFFFF" stroke="#EF4444" stroke-width="1.5"/>
+    <rect x="1074" y="1368" width="68" height="18" rx="9" fill="#FEE2E2"/>
+    <text x="1108" y="1380" text-anchor="middle" class="font badge-text" fill="#B91C1C">LOOP #3</text>
+    <text x="848" y="1382" class="font box-title">6c. Finalisasi Servis Selesai</text>
+    <text x="848" y="1401" class="font box-text">• Di AdminServisScreen klik "Lanjut Ke Tahap..."</text>
+    <text x="848" y="1420" class="font box-code">updateBookingStatus(id, 'Selesai', 5)</text>
+  </g>
+  <line x1="1216" y1="1399" x2="1156" y2="1399" stroke="#059669" stroke-width="1.8" stroke-dasharray="5,3" marker-end="url(#arrow-green)"/>
+  <text x="1186" y="1391" text-anchor="middle" class="font edge-label">Lolos QC</text>
+
+  <!-- ==================== PELANGGAN REAL-TIME MONITOR PANEL ==================== -->
+  <g filter="url(#shadow)">
+    <rect x="64" y="846" width="320" height="510" rx="12" fill="#FFFFFF" stroke="#2563EB" stroke-width="2"/>
+    <path d="M 76 846 H 372 A 12 12 0 0 1 384 858 V 894 H 64 V 858 A 12 12 0 0 1 76 846 Z" fill="#2563EB"/>
+    <text x="224" y="875" text-anchor="middle" class="font lane-title">Pantau Real-Time (StatusServisScreen)</text>
+
+    <text x="82" y="918" class="font box-text">Stream otomatis via Firestore snapshots():</text>
+    <text x="82" y="936" class="font box-code">bookings.where('userId', == uid)</text>
+
+    <!-- Stepper visualization -->
+    <!-- Step 1 -->
+    <circle cx="96" cy="974" r="11" fill="#94A3B8"/>
+    <text x="96" y="978" text-anchor="middle" class="font badge-text" fill="#FFFFFF">1</text>
+    <text x="118" y="972" class="font box-title">Menunggu (20%)</text>
+    <text x="118" y="988" class="font box-text">Booking masuk, menunggu konfirmasi Admin</text>
+    <line x1="96" y1="985" x2="96" y2="1021" stroke="#CBD5E1" stroke-width="2"/>
+
+    <!-- Step 2 -->
+    <circle cx="96" cy="1032" r="11" fill="#B91C2C"/>
+    <text x="96" y="1036" text-anchor="middle" class="font badge-text" fill="#FFFFFF">2</text>
+    <text x="118" y="1030" class="font box-title">Proses Pengecekan (40%)</text>
+    <text x="118" y="1046" class="font box-text">Kendaraan diterima &amp; dicek mekanik</text>
+    <line x1="96" y1="1043" x2="96" y2="1089" stroke="#CBD5E1" stroke-width="2"/>
+
+    <!-- Step 3 -->
+    <circle cx="96" cy="1100" r="11" fill="#FF3B45"/>
+    <text x="96" y="1104" text-anchor="middle" class="font badge-text" fill="#FFFFFF">3</text>
+    <text x="118" y="1098" class="font box-title">Sedang Dikerjakan (60%)</text>
+    <text x="118" y="1114" class="font box-text">Servis berlangsung + biaya terupdate</text>
+    <line x1="96" y1="1111" x2="96" y2="1157" stroke="#CBD5E1" stroke-width="2"/>
+
+    <!-- Step 4 -->
+    <circle cx="96" cy="1168" r="11" fill="#7F1D1D"/>
+    <text x="96" y="1172" text-anchor="middle" class="font badge-text" fill="#FFFFFF">4</text>
+    <text x="118" y="1166" class="font box-title">Quality Check (80%)</text>
+    <text x="118" y="1182" class="font box-text">Pemeriksaan akhir sebelum serah terima</text>
+    <line x1="96" y1="1179" x2="96" y2="1225" stroke="#CBD5E1" stroke-width="2"/>
+
+    <!-- Step 5 -->
+    <circle cx="96" cy="1236" r="11" fill="#10B981"/>
+    <text x="96" y="1240" text-anchor="middle" class="font badge-text" fill="#FFFFFF">5</text>
+    <text x="118" y="1234" class="font box-title">Selesai (100%)</text>
+    <text x="118" y="1250" class="font box-text">Otomatis berpindah ke Riwayat Servis</text>
+
+    <!-- Note box inside -->
+    <rect x="82" y="1276" width="284" height="62" rx="8" fill="#F1F5F9" stroke="#CBD5E1"/>
+    <text x="94" y="1296" class="font box-title" fill="#1E293B">Update Admin = Sinkron Real-Time</text>
+    <text x="94" y="1313" class="font box-text">Firestore stream (bukan push/FCM); progress</text>
+    <text x="94" y="1328" class="font box-text">bar &amp; biaya ter-update tanpa refresh.</text>
+  </g>
+
+  <!-- Sync arrows Sistem -> Pelanggan Monitor -->
+  <line x1="448" y1="884" x2="388" y2="884" stroke="#7C3AED" stroke-width="2" marker-end="url(#arrow-purple)"/>
+  <text x="418" y="876" text-anchor="middle" class="font edge-label">2/5</text>
+  <line x1="448" y1="1101" x2="388" y2="1101" stroke="#7C3AED" stroke-width="2" marker-end="url(#arrow-purple)"/>
+  <text x="418" y="1093" text-anchor="middle" class="font edge-label">3/5</text>
+  <line x1="448" y1="1300" x2="388" y2="1300" stroke="#7C3AED" stroke-width="2" marker-end="url(#arrow-purple)"/>
+  <text x="418" y="1292" text-anchor="middle" class="font edge-label">4/5</text>
+
+  <!-- ==================== BAND 7: SELESAI & PENUTUPAN ==================== -->
+  <!-- Sistem: Update Step 5 -->
+  <g filter="url(#shadow)">
+    <rect x="448" y="1474" width="320" height="86" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="2"/>
+    <rect x="676" y="1482" width="82" height="18" rx="9" fill="#D1FAE5"/>
+    <text x="717" y="1494" text-anchor="middle" class="font badge-text" fill="#065F46">STEP 5 / SELESAI</text>
+    <text x="464" y="1496" class="font box-title" fill="#065F46">Firestore: 'Selesai'</text>
+    <text x="464" y="1515" class="font box-text">• Pindah dari BookingStatus.active → history</text>
+    <text x="464" y="1532" class="font box-text">• Terakumulasi ke totalRevenue Dashboard Admin</text>
+    <text x="464" y="1549" class="font box-code">Tidak dapat dibatalkan setelah 'Selesai'</text>
+  </g>
+  <path d="M 832 1412 H 796 V 1517 H 772" fill="none" stroke="#059669" stroke-width="2" marker-end="url(#arrow-green)"/>
+
+  <!-- Final Row: Pelanggan, Admin, Mekanik -->
+  <!-- Pelanggan Final -->
+  <g filter="url(#shadow)">
+    <rect x="64" y="1604" width="320" height="122" rx="10" fill="#FFFFFF" stroke="#10B981" stroke-width="2"/>
+    <text x="80" y="1626" class="font box-title" fill="#065F46">7. Riwayat Servis &amp; Ambil Mobil</text>
+    <text x="80" y="1646" class="font box-text">• Tampil di tab Riwayat (RiwayatServisScreen)</text>
+    <text x="80" y="1663" class="font box-text">• Lihat ringkasan biaya final di RiwayatDetail</text>
+    <text x="80" y="1680" class="font box-text">• Pembayaran &amp; pengambilan kendaraan dilakukan</text>
+    <text x="80" y="1697" class="font box-text">  langsung di bengkel (offline)</text>
+    <text x="80" y="1715" class="font box-code">BookingStatus.completed</text>
+  </g>
+
+  <!-- Admin Final -->
+  <g filter="url(#shadow)">
+    <rect x="832" y="1604" width="320" height="122" rx="10" fill="#FFFFFF" stroke="#10B981" stroke-width="2"/>
+    <text x="848" y="1626" class="font box-title" fill="#065F46">Dashboard Pendapatan &amp; Arsip</text>
+    <text x="848" y="1646" class="font box-text">• AdminDashboardScreen menambah totalRevenue</text>
+    <text x="848" y="1663" class="font box-text">  otomatis dari booking berstatus 'Selesai'</text>
+    <text x="848" y="1680" class="font box-text">• Booking hilang dari antrean AdminServisScreen</text>
+    <text x="848" y="1697" class="font box-text">• Tercatat di tab 'Selesai' AdminBookingScreen</text>
+    <text x="848" y="1715" class="font box-code">Menu lain: Kelola Promo &amp; Data Pelanggan</text>
+  </g>
+
+  <!-- Mekanik Final -->
+  <g filter="url(#shadow)">
+    <rect x="1216" y="1604" width="320" height="122" rx="10" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8" stroke-dasharray="6,4"/>
+    <rect x="1426" y="1612" width="100" height="18" rx="9" fill="#FEF3C7"/>
+    <text x="1476" y="1624" text-anchor="middle" class="font badge-text" fill="#92400E">PROSES OFFLINE</text>
+    <text x="1232" y="1626" class="font box-title" fill="#92400E">Serah Terima Kendaraan</text>
+    <text x="1232" y="1646" class="font box-text">• Kendaraan siap diserahkan ke pelanggan</text>
+    <text x="1232" y="1663" class="font box-text">• Penjelasan hasil servis &amp; saran perawatan</text>
+    <text x="1232" y="1680" class="font box-text">  berkala berikutnya</text>
+    <text x="1232" y="1715" class="font box-code">Selesai — Siklus Bengkel Berakhir</text>
+  </g>
+
+  <!-- Final Arrows -->
+  <path d="M 448 1517 H 224 V 1600" fill="none" stroke="#059669" stroke-width="2" marker-end="url(#arrow-green)"/>
+  <text x="336" y="1509" text-anchor="middle" class="font edge-label" fill="#059669">Selesai tersinkron (5/5)</text>
+  <path d="M 608 1560 V 1665 H 828" fill="none" stroke="#059669" stroke-width="2" marker-end="url(#arrow-green)"/>
+  <text x="718" y="1657" text-anchor="middle" class="font edge-label" fill="#059669">Update Dashboard</text>
+  <line x1="1376" y1="1440" x2="1376" y2="1600" stroke="#D97706" stroke-width="1.8" stroke-dasharray="5,3" marker-end="url(#arrow)"/>
+
+  <!-- ==================== LEGEND FOOTER ==================== -->
+  <rect x="40" y="1792" width="1520" height="78" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="64" y="1816" class="font legend-title">LEGENDA &amp; CATATAN IMPLEMENTASI KODE:</text>
+
+  <!-- Legend items -->
+  <line x1="64" y1="1844" x2="108" y2="1844" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="118" y="1848" class="font legend-text">Alur otomatis di aplikasi (Flutter / Firebase / API)</text>
+
+  <line x1="420" y1="1844" x2="464" y2="1844" stroke="#D97706" stroke-width="1.8" stroke-dasharray="5,3" marker-end="url(#arrow)"/>
+  <text x="474" y="1848" class="font legend-text">Koordinasi offline di bengkel / jalur opsional</text>
+
+  <rect x="770" y="1834" width="22" height="16" rx="4" fill="#FFFBEB" stroke="#D97706" stroke-width="1.5" stroke-dasharray="4,2"/>
+  <text x="802" y="1848" class="font legend-text">Proses fisik bengkel (belum fitur di kode aplikasi)</text>
+
+  <rect x="1130" y="1834" width="22" height="16" rx="4" fill="#FFF1F2" stroke="#E11D48" stroke-width="1.5"/>
+  <text x="1162" y="1848" class="font legend-text">Cabang terminal (Dibatalkan, step 0)</text>
+</svg>

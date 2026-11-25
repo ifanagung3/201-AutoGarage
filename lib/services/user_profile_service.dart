@@ -1,3 +1,4 @@
+import '../core/config/firebase_backend.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -6,7 +7,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 class UserProfileService {
   static Future<void> ensure(User user,
       {String? name, FirebaseFirestore? firestore}) async {
-    final db = firestore ?? FirebaseFirestore.instance;
+    final db = firestore ?? FirebaseBackend.firestore;
     final ref = db.collection('users').doc(user.uid);
 
     await db.runTransaction((transaction) async {

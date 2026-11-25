@@ -1,3 +1,4 @@
+import 'core/config/firebase_backend.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -23,7 +24,7 @@ Future<void> main() async {
   ));
 
   try {
-    await Firebase.initializeApp();
+    await FirebaseBackend.initialize();
   } catch (error, stackTrace) {
     debugPrint('Firebase initialization failed: $error\n$stackTrace');
     runApp(FirebaseInitializationErrorApp(error: error));
@@ -84,26 +85,37 @@ class AutoGarageApp extends StatelessWidget {
       theme: AppTheme.lightTheme,
       builder: (context, child) {
         final path = appRouter.routeInformationProvider.value.uri.path;
-        final isDarkAuthScreen = {
-          '/splash',
-          '/onboarding',
-          '/sign-in',
-          '/sign-up',
-          '/otp',
-          '/forgot-password',
-          '/complete-profile',
-          '/admin-login',
-        }.contains(path);
-        final systemUiStyle = isDarkAuthScreen
+        final isDarkScreen = path.startsWith('/admin') ||
+            {
+              '/splash',
+              '/onboarding',
+              '/sign-in',
+              '/sign-up',
+              '/verify-email',
+              '/otp',
+              '/forgot-password',
+              '/complete-profile',
+              '/admin-login',
+            }.contains(path);
+        final systemUiStyle = isDarkScreen
             ? SystemUiOverlayStyle.light.copyWith(
-                systemNavigationBarColor: const Color(0xFF0B0E13),
+                statusBarColor: Colors.transparent,
+                systemNavigationBarColor: path.startsWith('/admin')
+                    ? const Color(0xFF0F172A)
+                    : const Color(0xFF0B0E13),
+                systemNavigationBarIconBrightness: Brightness.light,
               )
             : SystemUiOverlayStyle.dark.copyWith(
+                statusBarColor: Colors.transparent,
                 systemNavigationBarColor: const Color(0xFFF6F7F9),
+                systemNavigationBarIconBrightness: Brightness.dark,
               );
         return AnnotatedRegion<SystemUiOverlayStyle>(
           value: systemUiStyle,
-          child: child ?? const SizedBox.shrink(),
+          child: FirebaseBackend.useEmulators
+              ? Banner(message: 'LOKAL', location: BannerLocation.topEnd,
+                  child: child ?? const SizedBox.shrink())
+              : child ?? const SizedBox.shrink(),
         );
       },
       routerConfig: appRouter,

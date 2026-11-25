@@ -1,10 +1,11 @@
+import '../core/config/firebase_backend.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 class AdminSeedService {
   static final AdminSeedService instance = AdminSeedService._internal();
   AdminSeedService._internal();
 
-  final FirebaseFirestore _db = FirebaseFirestore.instance;
+  final FirebaseFirestore _db = FirebaseBackend.firestore;
 
   /// Seed Default Firestore Data (Services & Promos) if empty
   Future<void> seedDefaultData() async {

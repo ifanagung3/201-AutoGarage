@@ -21,7 +21,7 @@ class ReferenceArtwork extends StatelessWidget {
   Widget build(BuildContext context) {
     if (logo) {
       return Image.asset(
-        'assets/images/201_auto_garage_brand.png',
+        'assets/images/201_auto_garage_brand_hd.png',
         fit: BoxFit.contain,
         filterQuality: FilterQuality.high,
         excludeFromSemantics: true,

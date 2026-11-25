@@ -25,7 +25,7 @@ class MainShell extends StatelessWidget {
       onPopInvokedWithResult: (bool didPop, Object? result) {
         if (!didPop) {
           if (selectedIndex != 0) {
-            context.go('/home');
+            context.goNamed('home');
           } else {
             SystemNavigator.pop();
           }
@@ -39,16 +39,16 @@ class MainShell extends StatelessWidget {
           onDestinationSelected: (index) {
             switch (index) {
               case 0:
-                context.go('/home');
+                context.goNamed('home');
                 break;
               case 1:
-                context.go('/status');
+                context.goNamed('serviceStatus');
                 break;
               case 2:
-                context.go('/riwayat');
+                context.goNamed('serviceHistory');
                 break;
               case 3:
-                context.go('/akun');
+                context.goNamed('account');
                 break;
             }
           },
@@ -62,9 +62,13 @@ class MainShell extends StatelessWidget {
                 selectedIcon: Icon(Icons.build_circle_rounded),
                 label: 'Status'),
             NavigationDestination(
-                icon: Icon(Icons.history_rounded), label: 'Riwayat'),
+                icon: Icon(Icons.history_outlined),
+                selectedIcon: Icon(Icons.history_rounded),
+                label: 'Riwayat'),
             NavigationDestination(
-                icon: Icon(Icons.person_outline_rounded), label: 'Akun'),
+                icon: Icon(Icons.person_outline_rounded),
+                selectedIcon: Icon(Icons.person_rounded),
+                label: 'Akun'),
           ],
         ),
       ),

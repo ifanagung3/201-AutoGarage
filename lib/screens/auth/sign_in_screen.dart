@@ -77,8 +77,13 @@ class _SignInScreenState extends State<SignInScreen> {
   }
 
   Future<void> _routeAfterLogin() async {
+    final user = AuthService.instance.currentUser;
+    if (user != null && !user.emailVerified) {
+      if (mounted) context.goNamed('verifyEmail');
+      return;
+    }
     final isAdmin = await AdminAccessService.instance.isCurrentUserAdmin();
-    if (mounted) context.go(isAdmin ? '/admin' : '/home');
+    if (mounted) context.goNamed(isAdmin ? 'adminDashboard' : 'home');
   }
 
   @override
@@ -144,7 +149,7 @@ class _SignInScreenState extends State<SignInScreen> {
                         Align(
                           alignment: Alignment.centerRight,
                           child: TextButton(
-                            onPressed: () => context.go('/forgot-password'),
+                            onPressed: () => context.goNamed('forgotPassword'),
                             style:
                                 TextButton.styleFrom(padding: EdgeInsets.zero),
                             child: Text('Lupa password?',
@@ -174,7 +179,7 @@ class _SignInScreenState extends State<SignInScreen> {
                                   style: GoogleFonts.poppins(
                                       fontSize: 14, color: authInk)),
                               TextButton(
-                                onPressed: () => context.go('/sign-up'),
+                                onPressed: () => context.goNamed('signUp'),
                                 style: TextButton.styleFrom(
                                   padding: const EdgeInsets.only(left: 4),
                                   minimumSize: const Size(0, 48),

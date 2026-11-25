@@ -30,43 +30,43 @@ class AkunScreen extends StatelessWidget {
         AccountMenuItem(
           icon: Icons.person_outline_rounded,
           title: 'Data Diri',
-          onTap: () => context.push('/akun/data-diri'),
+          onTap: () => context.pushNamed('accountPersonalData'),
         ),
         AccountMenuItem(
           icon: Icons.directions_car_outlined,
           title: 'Kendaraan Saya',
-          onTap: () => context.push('/akun/kendaraan-saya'),
+          onTap: () => context.pushNamed('accountVehicles'),
         ),
         AccountMenuItem(
           icon: Icons.location_on_outlined,
           title: 'Alamat Saya',
-          onTap: () => context.push('/akun/alamat-saya'),
+          onTap: () => context.pushNamed('accountAddress'),
         ),
         AccountMenuItem(
           icon: Icons.confirmation_number_outlined,
           title: 'Promo',
-          onTap: () => context.push('/akun/promo'),
+          onTap: () => context.pushNamed('accountPromos'),
         ),
         AccountMenuItem(
           icon: Icons.help_outline_rounded,
           title: 'Bantuan',
-          onTap: () => context.push('/akun/bantuan'),
+          onTap: () => context.pushNamed('accountHelp'),
         ),
         AccountMenuItem(
           icon: Icons.info_outline_rounded,
           title: 'Tentang Aplikasi',
-          onTap: () => context.push('/akun/tentang-aplikasi'),
+          onTap: () => context.pushNamed('about'),
         ),
         AccountMenuItem(
           icon: Icons.settings_outlined,
           title: 'Pengaturan',
-          onTap: () => context.push('/akun/pengaturan'),
+          onTap: () => context.pushNamed('settings'),
         ),
       ];
 
   @override
   Widget build(BuildContext context) {
-    final currentUser = AuthService().currentUser;
+    final currentUser = AuthService.instance.currentUser;
     final userName = currentUser?.displayName?.isNotEmpty == true
         ? currentUser!.displayName!
         : 'Aldy Zulhaj Islam';
@@ -170,7 +170,8 @@ class AkunScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 6),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 2),
                           decoration: BoxDecoration(
                             color: primaryColor.withValues(alpha: 0.15),
                             borderRadius: BorderRadius.circular(6),
@@ -202,9 +203,9 @@ class AkunScreen extends StatelessWidget {
               margin: const EdgeInsets.only(bottom: 24),
               child: TextButton.icon(
                 onPressed: () async {
-                  await AuthService().signOut();
+                  await AuthService.instance.signOut();
                   if (context.mounted) {
-                    context.go('/sign-in');
+                    context.goNamed('signIn');
                   }
                 },
                 icon: const Icon(

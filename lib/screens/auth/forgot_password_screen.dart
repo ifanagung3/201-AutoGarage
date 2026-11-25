@@ -1,3 +1,4 @@
+import '../../core/config/firebase_backend.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -19,7 +20,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     if (context.canPop()) {
       context.pop();
     } else {
-      context.go('/sign-in');
+      context.goNamed('signIn');
     }
   }
 
@@ -33,7 +34,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
     setState(() => _isLoading = true);
     try {
-      await FirebaseAuth.instance.sendPasswordResetEmail(
+      await FirebaseBackend.auth.sendPasswordResetEmail(
         email: _emailController.text.trim(),
       );
       if (mounted) {

@@ -1,147 +1,383 @@
 rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model (Unified for Android/Flutter & iOS/SwiftUI)
+// ===============================================================
+//
+// Collection: users
+// Document ID: {userId} (matches Firebase Auth UID)
+// Fields:
+//   - uid: string (optional, must equal userId)
+//   - name: string (required, <= 100 chars)
+//   - email: string (required, <= 254 chars, empty or valid email format)
+//   - phone: string (required, <= 30 chars)
+//   - address: string (required, <= 300 chars)
+//   - role: string (required, 'user' | 'customer' | 'admin'; non-admins cannot set/change to 'admin')
+//   - profileCompleted: bool (required)
+//   - notificationsEnabled: bool (optional)
+//   - createdAt: timestamp (required, immutable on update)
+//   - updatedAt: timestamp (optional)
+//
+// Subcollection: users/{userId}/addresses
+// Document ID: auto-generated {addressId}
+// Fields:
+//   - label: string (required, 1..60 chars)
+//   - fullAddress: string (required, 1..300 chars)
+//   - createdAt: timestamp (required, immutable on update)
+//   - updatedAt: timestamp (optional)
+//
+// Collection: vehicles
+// Document ID: auto-generated {vehicleId}
+// Fields:
+//   - userId: string (required, immutable, matches owner UID)
+//   - brand: string (required, 1..60 chars)
+//   - model: string (required, 1..80 chars)
+//   - platNumber: string (required, 1..20 chars)
+//   - year: int (required, 1900..2100)
+//   - kilometer: int (required, 0..2000000)
+//
+// Collection: bookings
+// Document ID: auto-generated or idempotent {bookingId}
+// Fields:
+//   - userId: string (required, immutable, matches customer UID)
+//   - userName: string (required, <= 100 chars)
+//   - userPhone: string (required, <= 30 chars)
+//   - vehicleName: string (required, 1..100 chars)
+//   - vehiclePlat: string (required, 1..20 chars)
+//   - vehicleYear: int (required, 1900..2100)
+//   - vehicleKm: int (required, 0..2000000)
+//   - serviceName: string (required, 1..120 chars)
+//   - serviceOption: string | null (optional, 'Stage 1' | 'Stage 2' for ECU tuning, null otherwise)
+//   - bookingDate: timestamp (required)
+//   - bookingTime: string (required, 1..30 chars)
+//   - estimatedCost: number (required, 0..100000000; must match catalog price on create)
+//   - status: string (required, valid BookingStatus enum; 'Menunggu' on create)
+//   - currentStep: int (required, 0..5; 1 on create)
+//   - totalSteps: int (required, must be 5)
+//   - notes: string | null (required key, null or <= 1000 chars)
+//   - createdAt: timestamp (required, immutable on update)
+//   - updatedAt: timestamp (optional, admin updates)
+//
+// Collection: services
+// Document ID: auto-generated {serviceId}
+// Fields:
+//   - name: string (required, 1..120 chars)
+//   - description: string (required, <= 500 chars)
+//   - basePrice: number (required, 0..100000000)
+//   - createdAt: timestamp (optional)
+//   - updatedAt: timestamp (optional)
+//
+// Collection: promos
+// Document ID: auto-generated {promoId}
+// Fields:
+//   - title: string (required, 1..120 chars)
+//   - code: string (required, 1..40 chars)
+//   - isActive: bool (required)
+//   - description: string (optional, <= 500 chars)
+//   - discount: string (optional, <= 40 chars)
+//   - expiry: string (optional, <= 40 chars)
+//   - createdAt: timestamp (optional)
+//   - updatedAt: timestamp (optional)
+//
+// Collection: notifications
+// Document ID: auto-generated {notificationId}
+// Fields:
+//   - userId: string (required, immutable, target user UID)
+//   - title: string (required, 1..120 chars)
+//   - message: string (required, 1..1000 chars)
+//   - category: string (required, 'Booking' | 'Promo' | 'Info')
+//   - isRead: bool (required)
+//   - createdAt: timestamp (required, immutable)
+//
+// ===============================================================
+
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function isAdmin() {
-      return request.auth != null &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
     }
 
-    function ownsResource(userId) {
-      return request.auth != null && request.auth.uid == userId;
+    function isEmailVerified() {
+      return isAuthenticated() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isEmailVerified() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isEmailVerified()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function isValidEmail(email) {
+      return email is string
+        && email.size() <= 254
+        && (email.size() == 0
+          || email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$"));
+    }
+
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data)
+        || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidOptionalTimestamp(data, field) {
+      return !(field in data) || data[field] is timestamp;
+    }
+
+    // ===============================================================
+    // Domain Validators (Called on BOTH create and update)
+    // ===============================================================
+
+    function isValidUser(data, userId) {
+      return data.keys().hasAll([
+          'name', 'email', 'phone', 'address', 'role',
+          'profileCompleted', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'name', 'email', 'phone', 'address', 'role',
+          'profileCompleted', 'notificationsEnabled', 'createdAt', 'updatedAt'
+        ])
+        && (!('uid' in data) || (data.uid is string && data.uid == userId))
+        && data.name is string && data.name.size() <= 100
+        && isValidEmail(data.email)
+        && data.phone is string && data.phone.size() <= 30
+        && data.address is string && data.address.size() <= 300
+        && data.role in ['user', 'customer', 'admin']
+        && data.profileCompleted is bool
+        && (!('notificationsEnabled' in data) || data.notificationsEnabled is bool)
+        && data.createdAt is timestamp
+        && isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidAddress(data) {
+      return data.keys().hasAll(['label', 'fullAddress', 'createdAt'])
+        && data.keys().hasOnly(['label', 'fullAddress', 'createdAt', 'updatedAt'])
+        && data.label is string && data.label.size() > 0 && data.label.size() <= 60
+        && data.fullAddress is string && data.fullAddress.size() > 0 && data.fullAddress.size() <= 300
+        && data.createdAt is timestamp
+        && isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidVehicle(data) {
+      return data.keys().hasAll(['userId', 'brand', 'model', 'platNumber', 'year', 'kilometer'])
+        && data.keys().hasOnly(['userId', 'brand', 'model', 'platNumber', 'year', 'kilometer'])
+        && data.userId is string && data.userId.size() > 0 && data.userId.size() <= 128
+        && data.brand is string && data.brand.size() > 0 && data.brand.size() <= 60
+        && data.model is string && data.model.size() > 0 && data.model.size() <= 80
+        && data.platNumber is string && data.platNumber.size() > 0 && data.platNumber.size() <= 20
+        && data.year is int && data.year >= 1900 && data.year <= 2100
+        && data.kilometer is int && data.kilometer >= 0 && data.kilometer <= 2000000;
     }
 
     function hasValidBookingPrice(data) {
       return
-        (data.serviceName == 'Servis Berkala' &&
-          data.estimatedCost == 350000.0) ||
-        (data.serviceName == 'Ganti Oli Mesin & Transmisi' &&
-          data.estimatedCost == 150000.0) ||
-        (data.serviceName == 'Overhaul Mesin (Turun Mesin)' &&
-          data.estimatedCost == 2500000.0) ||
-        (data.serviceName == 'Perawatan Sistem Rem & Understeel' &&
-          data.estimatedCost == 200000.0) ||
-        (data.serviceName == 'AC Service' &&
-          data.estimatedCost == 200000.0) ||
-        (data.serviceName == 'Tune Up' &&
-          data.estimatedCost == 300000.0) ||
-        (data.serviceName == 'Ganti Ban' &&
-          data.estimatedCost == 400000.0) ||
-        (data.serviceName == 'Tuning ECU & Remap Stage 1 / 2' &&
-          data.estimatedCost == 800000.0) ||
-        (data.serviceName == 'Purging Diesel & Kalibrasi Injektor' &&
-          data.estimatedCost == 450000.0) ||
-        (data.serviceName == 'Pemasangan Downpipe Stainless 304' &&
-          data.estimatedCost == 1450000.0);
+        (data.serviceName == 'Servis Berkala' && data.estimatedCost == 350000) ||
+        (data.serviceName == 'Ganti Oli Mesin & Transmisi' && data.estimatedCost == 150000) ||
+        (data.serviceName == 'Overhaul Mesin (Turun Mesin)' && data.estimatedCost == 2500000) ||
+        (data.serviceName == 'Perawatan Sistem Rem & Understeel' && data.estimatedCost == 200000) ||
+        (data.serviceName == 'AC Service' && data.estimatedCost == 200000) ||
+        (data.serviceName == 'Tune Up' && data.estimatedCost == 300000) ||
+        (data.serviceName == 'Ganti Ban' && data.estimatedCost == 400000) ||
+        (data.serviceName == 'Tuning ECU & Remap Stage 1 / 2' && data.estimatedCost == 800000) ||
+        (data.serviceName == 'Purging Diesel & Kalibrasi Injektor' && data.estimatedCost == 450000) ||
+        (data.serviceName == 'Pemasangan Downpipe Stainless 304' && data.estimatedCost == 1450000);
     }
 
     function hasValidBookingOption(data) {
       return
-        (data.serviceName == 'Tuning ECU & Remap Stage 1 / 2' &&
-          data.get('serviceOption', null) in ['Stage 1', 'Stage 2']) ||
-        (data.serviceName != 'Tuning ECU & Remap Stage 1 / 2' &&
-          data.get('serviceOption', null) == null);
+        (data.serviceName == 'Tuning ECU & Remap Stage 1 / 2'
+          && data.get('serviceOption', null) in ['Stage 1', 'Stage 2']) ||
+        (data.serviceName != 'Tuning ECU & Remap Stage 1 / 2'
+          && data.get('serviceOption', null) == null);
     }
 
-    function isValidBookingCreate() {
-      let data = request.resource.data;
+    function isValidBookingSchema(data) {
       return data.keys().hasAll([
           'userId', 'userName', 'userPhone', 'vehicleName', 'vehiclePlat',
           'vehicleYear', 'vehicleKm', 'serviceName', 'bookingDate',
           'bookingTime', 'estimatedCost', 'status', 'currentStep',
           'totalSteps', 'notes', 'createdAt'
-        ]) &&
-        data.keys().hasOnly([
+        ])
+        && data.keys().hasOnly([
           'userId', 'userName', 'userPhone', 'vehicleName', 'vehiclePlat',
           'vehicleYear', 'vehicleKm', 'serviceName', 'serviceOption',
           'bookingDate', 'bookingTime', 'estimatedCost', 'status',
-          'currentStep', 'totalSteps', 'notes', 'createdAt'
-        ]) &&
-        data.userId == request.auth.uid &&
-        data.userName is string && data.userName.size() <= 100 &&
-        data.userPhone is string && data.userPhone.size() <= 30 &&
-        data.vehicleName is string && data.vehicleName.size() > 0 &&
-        data.vehicleName.size() <= 100 &&
-        data.vehiclePlat is string && data.vehiclePlat.size() > 0 &&
-        data.vehiclePlat.size() <= 20 &&
-        data.vehicleYear is int &&
-        data.vehicleYear >= 1900 && data.vehicleYear <= 2100 &&
-        data.vehicleKm is int &&
-        data.vehicleKm >= 0 && data.vehicleKm <= 2000000 &&
-        data.serviceName is string &&
-        data.bookingDate is timestamp &&
-        data.bookingTime is string && data.bookingTime.size() <= 30 &&
-        data.estimatedCost is number &&
-        data.status == 'Menunggu' &&
-        data.currentStep == 1 &&
-        data.totalSteps == 5 &&
-        (data.notes == null ||
-          (data.notes is string && data.notes.size() <= 1000)) &&
-        data.createdAt is timestamp &&
-        hasValidBookingPrice(data) &&
-        hasValidBookingOption(data);
+          'currentStep', 'totalSteps', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.userId is string && data.userId.size() > 0 && data.userId.size() <= 128
+        && data.userName is string && data.userName.size() <= 100
+        && data.userPhone is string && data.userPhone.size() <= 30
+        && data.vehicleName is string && data.vehicleName.size() > 0 && data.vehicleName.size() <= 100
+        && data.vehiclePlat is string && data.vehiclePlat.size() > 0 && data.vehiclePlat.size() <= 20
+        && data.vehicleYear is int && data.vehicleYear >= 1900 && data.vehicleYear <= 2100
+        && data.vehicleKm is int && data.vehicleKm >= 0 && data.vehicleKm <= 2000000
+        && data.serviceName is string && data.serviceName.size() > 0 && data.serviceName.size() <= 120
+        && data.bookingDate is timestamp
+        && data.bookingTime is string && data.bookingTime.size() > 0 && data.bookingTime.size() <= 30
+        && data.estimatedCost is number && data.estimatedCost >= 0 && data.estimatedCost <= 100000000
+        && data.status in [
+          'Menunggu', 'Proses Pengecekan', 'Sedang Dikerjakan',
+          'Quality Check', 'Selesai', 'Dibatalkan'
+        ]
+        && data.currentStep is int && data.currentStep >= 0 && data.currentStep <= 5
+        && data.totalSteps == 5
+        && (data.notes == null || (data.notes is string && data.notes.size() <= 1000))
+        && data.createdAt is timestamp
+        && isValidOptionalTimestamp(data, 'updatedAt');
     }
 
-    // The first administrator must be assigned via the Firebase Console/Admin SDK.
+    function isValidBookingCreate(data) {
+      return isEmailVerified()
+        && isValidBookingSchema(data)
+        && !('updatedAt' in data)
+        && data.userId == request.auth.uid
+        && data.status == 'Menunggu'
+        && data.currentStep == 1
+        && hasValidBookingPrice(data)
+        && hasValidBookingOption(data);
+    }
+
+    function isValidService(data) {
+      return data.keys().hasAll(['name', 'description', 'basePrice'])
+        && data.keys().hasOnly(['name', 'description', 'basePrice', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 120
+        && data.description is string && data.description.size() <= 500
+        && data.basePrice is number && data.basePrice >= 0 && data.basePrice <= 100000000
+        && isValidOptionalTimestamp(data, 'createdAt')
+        && isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidPromo(data) {
+      return data.keys().hasAll(['title', 'code', 'isActive'])
+        && data.keys().hasOnly([
+          'title', 'description', 'code', 'discount',
+          'expiry', 'isActive', 'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 120
+        && data.code is string && data.code.size() > 0 && data.code.size() <= 40
+        && data.isActive is bool
+        && isValidOptionalString(data, 'description', 500)
+        && isValidOptionalString(data, 'discount', 40)
+        && isValidOptionalString(data, 'expiry', 40)
+        && isValidOptionalTimestamp(data, 'createdAt')
+        && isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['userId', 'title', 'message', 'category', 'isRead', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'title', 'message', 'category', 'isRead', 'createdAt'])
+        && data.userId is string && data.userId.size() > 0 && data.userId.size() <= 128
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 120
+        && data.message is string && data.message.size() > 0 && data.message.size() <= 1000
+        && data.category in ['Booking', 'Promo', 'Info']
+        && data.isRead is bool
+        && data.createdAt is timestamp;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // First administrator must be assigned via Firebase Console / Admin SDK.
     match /users/{userId} {
-      allow read: if request.auth != null &&
-        (request.auth.uid == userId || isAdmin());
-      allow create: if request.auth != null && request.auth.uid == userId &&
-        request.resource.data.role in ['user', 'customer'];
-      allow update: if request.auth != null && request.auth.uid == userId &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(
-          ['uid', 'name', 'email', 'phone', 'address', 'profileCompleted', 'updatedAt']);
-      allow delete: if false;
+      // Unverified users may provision/read/update their own profile right after signup;
+      // role escalation is blocked and all other collections require verified email.
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId)
+        && isValidUser(request.resource.data, userId)
+        && request.resource.data.role in ['user', 'customer'];
+      allow update: if isOwner(userId)
+        && isValidUser(request.resource.data, userId)
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly([
+            'uid', 'name', 'email', 'phone', 'address',
+            'profileCompleted', 'notificationsEnabled', 'updatedAt'
+          ]);
+      // Verified non-admin customers may delete their own profile during account deletion.
+      allow delete: if isVerifiedOwner(userId) && resource.data.role != 'admin';
+
+      match /addresses/{addressId} {
+        allow read, delete: if isVerifiedOwner(userId);
+        allow create: if isVerifiedOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidAddress(request.resource.data);
+        allow update: if isVerifiedOwner(userId)
+          && isValidAddress(request.resource.data)
+          && request.resource.data.createdAt == resource.data.createdAt;
+      }
     }
 
-    // Booking collection rules
     match /bookings/{bookingId} {
-      allow read: if isAdmin() || ownsResource(resource.data.userId);
-      allow create: if request.auth != null &&
-        isValidBookingCreate();
-      allow update: if isAdmin() ||
-        (ownsResource(resource.data.userId) &&
-          resource.data.status != 'Selesai' &&
-          resource.data.status != 'Dibatalkan' &&
-          request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['status', 'currentStep']) &&
-          request.resource.data.status == 'Dibatalkan' &&
-          request.resource.data.currentStep == 0);
+      allow read: if isAdmin() || isVerifiedOwner(resource.data.userId);
+      allow create: if isValidBookingCreate(request.resource.data);
+      allow update: if (isAdmin()
+          && isValidBookingSchema(request.resource.data)
+          && request.resource.data.userId == resource.data.userId
+          && request.resource.data.createdAt == resource.data.createdAt)
+        || (isVerifiedOwner(resource.data.userId)
+          && isValidBookingSchema(request.resource.data)
+          && resource.data.status != 'Selesai'
+          && resource.data.status != 'Dibatalkan'
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'currentStep'])
+          && request.resource.data.status == 'Dibatalkan'
+          && request.resource.data.currentStep == 0);
       allow delete: if isAdmin();
     }
 
-    // Service catalog rules
-    match /services/{serviceId} {
-      allow read: if true;
-      allow write: if isAdmin();
+    match /vehicles/{vehicleId} {
+      allow read, delete: if isAdmin() || isVerifiedOwner(resource.data.userId);
+      allow create: if isEmailVerified()
+        && request.resource.data.userId == request.auth.uid
+        && isValidVehicle(request.resource.data);
+      allow update: if (isAdmin()
+          && isValidVehicle(request.resource.data)
+          && request.resource.data.userId == resource.data.userId)
+        || (isVerifiedOwner(resource.data.userId)
+          && isValidVehicle(request.resource.data)
+          && request.resource.data.userId == resource.data.userId
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['brand', 'model', 'platNumber', 'year', 'kilometer']));
     }
 
-    match /vehicles/{vehicleId} {
-      allow read, delete: if isAdmin() || ownsResource(resource.data.userId);
-      allow create: if request.auth != null &&
-        request.resource.data.userId == request.auth.uid;
-      allow update: if isAdmin() ||
-        (ownsResource(resource.data.userId) &&
-          request.resource.data.userId == resource.data.userId);
+    match /services/{serviceId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAdmin() && isValidService(request.resource.data);
+      allow delete: if isAdmin();
     }
 
     match /promos/{promoId} {
-      allow read: if request.auth != null;
-      allow write: if isAdmin();
+      allow read: if isEmailVerified();
+      allow create, update: if isAdmin() && isValidPromo(request.resource.data);
+      allow delete: if isAdmin();
     }
 
-    // Notifications: each user reads/updates their own; admin can write to any.
-    match /notifications/{notifId} {
-      allow read, delete: if request.auth != null &&
-        (resource.data.userId == request.auth.uid || isAdmin());
-      allow create: if isAdmin();
-      allow update: if request.auth != null &&
-        resource.data.userId == request.auth.uid &&
-        request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['isRead']);
+    match /notifications/{notificationId} {
+      allow read, delete: if isEmailVerified()
+        && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAdmin() && isValidNotification(request.resource.data);
+      allow update: if isEmailVerified()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead'])
+        && request.resource.data.isRead is bool
+        && isValidNotification(request.resource.data);
     }
 
-    // Deny access to collections that do not have an explicit policy above.
+    // Default deny for any collection not explicitly configured above.
     match /{document=**} {
       allow read, write: if false;
     }

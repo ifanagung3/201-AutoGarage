@@ -20,7 +20,8 @@ class _CreatePasswordScreenState extends State<CreatePasswordScreen> {
   static const Color inputFillColor = Color(0xFFF3F5F9);
 
   final TextEditingController _passwordController = TextEditingController();
-  final TextEditingController _confirmPasswordController = TextEditingController();
+  final TextEditingController _confirmPasswordController =
+      TextEditingController();
 
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
@@ -48,10 +49,11 @@ class _CreatePasswordScreenState extends State<CreatePasswordScreen> {
                   if (context.canPop()) {
                     context.pop();
                   } else {
-                    context.go('/otp');
+                    context.goNamed('otp');
                   }
                 },
-                icon: const Icon(Icons.arrow_back_ios_new_rounded, color: textPrimaryColor, size: 20),
+                icon: const Icon(Icons.arrow_back_ios_new_rounded,
+                    color: textPrimaryColor, size: 20),
                 padding: EdgeInsets.zero,
                 alignment: Alignment.centerLeft,
               ).animate().fadeIn(duration: 300.ms),
@@ -96,29 +98,38 @@ class _CreatePasswordScreenState extends State<CreatePasswordScreen> {
               TextFormField(
                 controller: _passwordController,
                 obscureText: _obscurePassword,
-                style: GoogleFonts.poppins(color: textPrimaryColor, fontSize: 14),
+                style:
+                    GoogleFonts.poppins(color: textPrimaryColor, fontSize: 14),
                 decoration: InputDecoration(
                   filled: true,
                   fillColor: inputFillColor,
                   hintText: 'Minimal 8 karakter',
-                  hintStyle: GoogleFonts.poppins(color: textHintColor, fontSize: 14),
-                  prefixIcon: const Icon(Icons.lock_outline_rounded, color: textSecondaryColor, size: 20),
+                  hintStyle:
+                      GoogleFonts.poppins(color: textHintColor, fontSize: 14),
+                  prefixIcon: const Icon(Icons.lock_outline_rounded,
+                      color: textSecondaryColor, size: 20),
                   suffixIcon: IconButton(
                     icon: Icon(
-                      _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                      _obscurePassword
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
                       color: textSecondaryColor,
                       size: 20,
                     ),
-                    onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                    onPressed: () =>
+                        setState(() => _obscurePassword = !_obscurePassword),
                   ),
-                  contentPadding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
+                  contentPadding:
+                      const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(color: cardBorderColor, width: 1.2),
+                    borderSide:
+                        const BorderSide(color: cardBorderColor, width: 1.2),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(color: primaryColor, width: 1.5),
+                    borderSide:
+                        const BorderSide(color: primaryColor, width: 1.5),
                   ),
                 ),
               ).animate().fadeIn(delay: 200.ms, duration: 400.ms),
@@ -138,29 +149,38 @@ class _CreatePasswordScreenState extends State<CreatePasswordScreen> {
               TextFormField(
                 controller: _confirmPasswordController,
                 obscureText: _obscureConfirmPassword,
-                style: GoogleFonts.poppins(color: textPrimaryColor, fontSize: 14),
+                style:
+                    GoogleFonts.poppins(color: textPrimaryColor, fontSize: 14),
                 decoration: InputDecoration(
                   filled: true,
                   fillColor: inputFillColor,
                   hintText: 'Ulangi kata sandi baru',
-                  hintStyle: GoogleFonts.poppins(color: textHintColor, fontSize: 14),
-                  prefixIcon: const Icon(Icons.lock_outline_rounded, color: textSecondaryColor, size: 20),
+                  hintStyle:
+                      GoogleFonts.poppins(color: textHintColor, fontSize: 14),
+                  prefixIcon: const Icon(Icons.lock_outline_rounded,
+                      color: textSecondaryColor, size: 20),
                   suffixIcon: IconButton(
                     icon: Icon(
-                      _obscureConfirmPassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                      _obscureConfirmPassword
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
                       color: textSecondaryColor,
                       size: 20,
                     ),
-                    onPressed: () => setState(() => _obscureConfirmPassword = !_obscureConfirmPassword),
+                    onPressed: () => setState(() =>
+                        _obscureConfirmPassword = !_obscureConfirmPassword),
                   ),
-                  contentPadding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
+                  contentPadding:
+                      const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(color: cardBorderColor, width: 1.2),
+                    borderSide:
+                        const BorderSide(color: cardBorderColor, width: 1.2),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(color: primaryColor, width: 1.5),
+                    borderSide:
+                        const BorderSide(color: primaryColor, width: 1.5),
                   ),
                 ),
               ).animate().fadeIn(delay: 250.ms, duration: 400.ms),
@@ -172,7 +192,7 @@ class _CreatePasswordScreenState extends State<CreatePasswordScreen> {
                 width: double.infinity,
                 height: 56,
                 child: ElevatedButton(
-                  onPressed: () => context.go('/sign-in'),
+                  onPressed: () => context.goNamed('signIn'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: primaryColor,
                     foregroundColor: Colors.white,
@@ -190,7 +210,10 @@ class _CreatePasswordScreenState extends State<CreatePasswordScreen> {
                     ),
                   ),
                 ),
-              ).animate().fadeIn(delay: 350.ms, duration: 400.ms).slideY(begin: 0.1, end: 0),
+              )
+                  .animate()
+                  .fadeIn(delay: 350.ms, duration: 400.ms)
+                  .slideY(begin: 0.1, end: 0),
             ],
           ),
         ),

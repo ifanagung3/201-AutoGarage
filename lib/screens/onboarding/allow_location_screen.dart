@@ -33,10 +33,11 @@ class AllowLocationScreen extends StatelessWidget {
                       if (context.canPop()) {
                         context.pop();
                       } else {
-                        context.go('/complete-profile');
+                        context.goNamed('completeProfile');
                       }
                     },
-                    icon: const Icon(Icons.arrow_back_ios_new_rounded, color: textPrimaryColor, size: 20),
+                    icon: const Icon(Icons.arrow_back_ios_new_rounded,
+                        color: textPrimaryColor, size: 20),
                     padding: EdgeInsets.zero,
                     alignment: Alignment.centerLeft,
                   ),
@@ -151,7 +152,7 @@ class AllowLocationScreen extends StatelessWidget {
                     width: double.infinity,
                     height: 56,
                     child: ElevatedButton(
-                      onPressed: () => context.go('/allow-notification'),
+                      onPressed: () => context.goNamed('allowNotification'),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: primaryColor,
                         foregroundColor: Colors.white,
@@ -169,13 +170,16 @@ class AllowLocationScreen extends StatelessWidget {
                         ),
                       ),
                     ),
-                  ).animate().fadeIn(delay: 400.ms, duration: 400.ms).slideY(begin: 0.1, end: 0),
+                  )
+                      .animate()
+                      .fadeIn(delay: 400.ms, duration: 400.ms)
+                      .slideY(begin: 0.1, end: 0),
 
                   const SizedBox(height: 12),
 
                   // Enter Location Manually Button
                   TextButton(
-                    onPressed: () => context.go('/allow-notification'),
+                    onPressed: () => context.goNamed('allowNotification'),
                     child: Text(
                       'Enter Location Manually',
                       style: GoogleFonts.poppins(

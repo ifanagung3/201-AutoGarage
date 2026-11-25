@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
@@ -11,15 +11,15 @@ class StatusServisScreen extends StatelessWidget {
 
   Color _getStatusColor(String status) {
     switch (status) {
-      case 'Menunggu':
+      case BookingStatus.waiting:
         return AppColors.textMuted;
-      case 'Proses Pengecekan':
+      case BookingStatus.inspection:
         return const Color(0xFFB91C2C);
-      case 'Sedang Dikerjakan':
+      case BookingStatus.inProgress:
         return AppColors.accentRed;
-      case 'Quality Check':
+      case BookingStatus.qualityCheck:
         return const Color(0xFF7F1D1D);
-      case 'Selesai':
+      case BookingStatus.completed:
         return const Color(0xFF10B981);
       default:
         return const Color(0xFF64748B);
@@ -243,8 +243,8 @@ class StatusServisScreen extends StatelessWidget {
                             SizedBox(
                               width: double.infinity,
                               child: OutlinedButton(
-                                onPressed: () => context.push(
-                                  '/riwayat/detail',
+                                onPressed: () => context.pushNamed(
+                                  'historyDetail',
                                   extra: booking,
                                 ),
                                 style: OutlinedButton.styleFrom(

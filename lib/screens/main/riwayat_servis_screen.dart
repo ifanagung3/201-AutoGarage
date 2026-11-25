@@ -102,7 +102,11 @@ class _RiwayatServisScreenState extends State<RiwayatServisScreen> {
             Container(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
               child: Row(
-                children: ['Semua', 'Selesai', 'Dibatalkan'].map((filter) {
+                children: [
+                  'Semua',
+                  BookingStatus.completed,
+                  BookingStatus.cancelled,
+                ].map((filter) {
                   final isSelected = _selectedFilter == filter;
                   return Padding(
                     padding: const EdgeInsets.only(right: 8),
@@ -212,10 +216,11 @@ class _RiwayatServisScreenState extends State<RiwayatServisScreen> {
                     itemBuilder: (context, index) {
                       final item = historyList[index];
                       final formattedDate = dateFormat.format(item.bookingDate);
-                      final isSuccess = item.status == 'Selesai';
+                      final isSuccess = item.status == BookingStatus.completed;
 
                       return InkWell(
-                        onTap: () => context.go('/riwayat/detail', extra: item),
+                        onTap: () =>
+                            context.goNamed('historyDetail', extra: item),
                         borderRadius: BorderRadius.circular(16),
                         child: Container(
                           padding: const EdgeInsets.all(18),

@@ -1,3 +1,5 @@
+import 'widgets/admin_data_error.dart';
+import '../../core/config/firebase_backend.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
@@ -7,7 +9,9 @@ import '../../models/booking_model.dart';
 import '../../services/booking_service.dart';
 
 class AdminEstimasiScreen extends StatelessWidget {
-  const AdminEstimasiScreen({super.key});
+  const AdminEstimasiScreen({super.key, this.bookingsStream});
+
+  final Stream<List<BookingModel>>? bookingsStream;
 
   @override
   Widget build(BuildContext context) {
@@ -21,8 +25,10 @@ class AdminEstimasiScreen extends StatelessWidget {
                 fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
       ),
       body: StreamBuilder<List<BookingModel>>(
-        stream: BookingService.instance.streamAllBookings(),
+        stream: bookingsStream ?? BookingService.instance.streamAllBookings(),
         builder: (context, snapshot) {
+          if (snapshot.hasError) return const AdminDataError();
+
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(
                 child: CircularProgressIndicator(color: Color(0xFFFF3B45)));
@@ -30,7 +36,7 @@ class AdminEstimasiScreen extends StatelessWidget {
 
           final bookings = snapshot.data ?? [];
           final activeBookings = bookings
-              .where((b) => b.status != 'Selesai' && b.status != 'Dibatalkan')
+              .where((b) => !BookingStatus.history.contains(b.status))
               .toList();
 
           if (activeBookings.isEmpty) {
@@ -114,7 +120,7 @@ class _EstimasiCard extends StatelessWidget {
                   final newCost = double.tryParse(controller.text.trim());
                   if (newCost != null && newCost > 0) {
                     try {
-                      await FirebaseFirestore.instance
+                      await FirebaseBackend.firestore
                           .collection('bookings')
                           .doc(booking.id)
                           .update({

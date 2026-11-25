@@ -35,7 +35,9 @@ function booking(overrides = {}) {
 }
 
 async function createBooking(data, id) {
-  const db = testEnv.authenticatedContext('customer-1').firestore();
+  const db = testEnv
+    .authenticatedContext('customer-1', { email_verified: true })
+    .firestore();
   const bookingId = id ?? `booking-${Date.now()}-${bookingCounter++}`;
   return setDoc(doc(db, 'bookings', bookingId), data);
 }

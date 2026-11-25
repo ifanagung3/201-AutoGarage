@@ -1,7 +1,7 @@
-﻿import 'package:flutter/material.dart';
+import '../../core/config/firebase_backend.dart';
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import '../../core/theme/app_colors.dart';
 
@@ -12,15 +12,15 @@ class AkunScreen extends StatelessWidget {
     // Sign out both Firebase Auth AND Google Sign-In so the account
     // picker appears on the next Google login instead of auto-signing in.
     await Future.wait([
-      FirebaseAuth.instance.signOut(),
-      GoogleSignIn().signOut(),
+      FirebaseBackend.auth.signOut(),
+      if (!FirebaseBackend.useEmulators) GoogleSignIn().signOut(),
     ]);
-    if (context.mounted) context.go('/sign-in');
+    if (context.mounted) context.goNamed('signIn');
   }
 
   @override
   Widget build(BuildContext context) {
-    final user = FirebaseAuth.instance.currentUser;
+    final user = FirebaseBackend.auth.currentUser;
     final name = user?.displayName ?? 'User';
     final email = user?.email ?? '';
 
@@ -73,10 +73,11 @@ class AkunScreen extends StatelessWidget {
                                     height: 60,
                                     fit: BoxFit.cover,
                                     filterQuality: FilterQuality.high,
-                                    errorBuilder: (context, error, stackTrace) =>
-                                        const Icon(Icons.person,
-                                            size: 30,
-                                            color: AppColors.accentRed),
+                                    errorBuilder:
+                                        (context, error, stackTrace) =>
+                                            const Icon(Icons.person,
+                                                size: 30,
+                                                color: AppColors.accentRed),
                                   ),
                                 )
                               : const Icon(Icons.person,
@@ -124,55 +125,55 @@ class AkunScreen extends StatelessWidget {
                   _MenuCard(
                     icon: Icons.person_outline,
                     title: 'Data Diri',
-                    onTap: () => context.go('/akun/data-diri'),
+                    onTap: () => context.goNamed('accountPersonalData'),
                   ),
                   const SizedBox(height: 10),
                   _MenuCard(
                     icon: Icons.assignment_outlined,
                     title: 'Status Servis Saya',
-                    onTap: () => context.go('/status'),
+                    onTap: () => context.goNamed('serviceStatus'),
                   ),
                   const SizedBox(height: 10),
                   _MenuCard(
                     icon: Icons.history,
                     title: 'Riwayat Servis',
-                    onTap: () => context.go('/riwayat'),
+                    onTap: () => context.goNamed('serviceHistory'),
                   ),
                   const SizedBox(height: 10),
                   _MenuCard(
                     icon: Icons.directions_car_outlined,
                     title: 'Kendaraan Saya',
-                    onTap: () => context.go('/akun/kendaraan'),
+                    onTap: () => context.goNamed('accountVehicles'),
                   ),
                   const SizedBox(height: 10),
                   _MenuCard(
                     icon: Icons.location_on_outlined,
                     title: 'Alamat Saya',
-                    onTap: () => context.go('/akun/alamat'),
+                    onTap: () => context.goNamed('accountAddress'),
                   ),
                   const SizedBox(height: 10),
                   _MenuCard(
                     icon: Icons.local_offer_outlined,
                     title: 'Promo',
-                    onTap: () => context.go('/akun/promo'),
+                    onTap: () => context.goNamed('accountPromos'),
                   ),
                   const SizedBox(height: 10),
                   _MenuCard(
                     icon: Icons.help_outline,
                     title: 'Bantuan',
-                    onTap: () => context.go('/akun/bantuan'),
+                    onTap: () => context.goNamed('accountHelp'),
                   ),
                   const SizedBox(height: 10),
                   _MenuCard(
                     icon: Icons.info_outline,
                     title: 'Tentang',
-                    onTap: () => context.go('/akun/tentang'),
+                    onTap: () => context.goNamed('about'),
                   ),
                   const SizedBox(height: 10),
                   _MenuCard(
                     icon: Icons.settings_outlined,
                     title: 'Pengaturan',
-                    onTap: () => context.go('/akun/pengaturan'),
+                    onTap: () => context.goNamed('settings'),
                   ),
                   const SizedBox(height: 24),
 

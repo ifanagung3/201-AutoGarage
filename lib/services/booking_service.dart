@@ -1,4 +1,5 @@
-﻿import 'dart:async';
+import '../core/config/firebase_backend.dart';
+import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -20,8 +21,8 @@ class BookingService {
   final FirebaseFirestore? _firestore;
   final FirebaseAuth? _firebaseAuth;
 
-  FirebaseFirestore get _db => _firestore ?? FirebaseFirestore.instance;
-  FirebaseAuth get _auth => _firebaseAuth ?? FirebaseAuth.instance;
+  FirebaseFirestore get _db => _firestore ?? FirebaseBackend.firestore;
+  FirebaseAuth get _auth => _firebaseAuth ?? FirebaseBackend.auth;
 
   String? get currentUserId => _auth.currentUser?.uid;
 
@@ -72,7 +73,7 @@ class BookingService {
       bookingDate: bookingDate,
       bookingTime: bookingTime,
       estimatedCost: estimatedCost,
-      status: 'Menunggu',
+      status: BookingStatus.waiting,
       currentStep: 1,
       totalSteps: 5,
       notes: notes,
@@ -85,19 +86,12 @@ class BookingService {
 
   /// Get Stream of Active Bookings for User
   Stream<List<BookingModel>> streamActiveBookings() {
-    const activeStatuses = [
-      'Menunggu',
-      'Proses Pengecekan',
-      'Sedang Dikerjakan',
-      'Quality Check',
-    ];
-    return _streamCustomerBookings('active', activeStatuses);
+    return _streamCustomerBookings('active', BookingStatus.active);
   }
 
   /// Get Stream of Completed Booking History for User
   Stream<List<BookingModel>> streamBookingHistory() {
-    const historyStatuses = ['Selesai', 'Dibatalkan'];
-    return _streamCustomerBookings('history', historyStatuses);
+    return _streamCustomerBookings('history', BookingStatus.history);
   }
 
   Stream<List<BookingModel>> _streamCustomerBookings(
@@ -166,25 +160,10 @@ class BookingService {
           'visible': list.length,
           'sessionChanged': currentUserId != uid,
           'statusCounts': {
-            for (final status in [
-              'Menunggu',
-              'Proses Pengecekan',
-              'Sedang Dikerjakan',
-              'Quality Check',
-              'Selesai',
-              'Dibatalkan'
-            ])
+            for (final status in BookingStatus.all)
               status: all.where((b) => b.status == status).length,
-            'unknown': all
-                .where((b) => ![
-                      'Menunggu',
-                      'Proses Pengecekan',
-                      'Sedang Dikerjakan',
-                      'Quality Check',
-                      'Selesai',
-                      'Dibatalkan'
-                    ].contains(b.status))
-                .length,
+            'unknown':
+                all.where((b) => !BookingStatus.all.contains(b.status)).length,
           },
         });
         yield list;
@@ -260,12 +239,12 @@ class BookingService {
     final data = booking.data()!;
     final status = data['status'] as String?;
 
-    if (status == 'Selesai') {
+    if (status == BookingStatus.completed) {
       throw Exception('Cannot cancel completed booking');
     }
 
     await _db.collection('bookings').doc(bookingId).update({
-      'status': 'Dibatalkan',
+      'status': BookingStatus.cancelled,
       'currentStep': 0,
     });
   }

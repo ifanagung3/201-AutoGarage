@@ -1,7 +1,7 @@
+import '../core/config/firebase_backend.dart';
 import 'dart:developer' as developer;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 
 class AdminAccessService {
@@ -12,14 +12,14 @@ class AdminAccessService {
     if (Firebase.apps.isEmpty) return false;
 
     try {
-      final user = FirebaseAuth.instance.currentUser;
+      final user = FirebaseBackend.auth.currentUser;
       if (user == null) return false;
 
-      final snapshot = await FirebaseFirestore.instance
+      final snapshot = await FirebaseBackend.firestore
           .collection('users')
           .doc(user.uid)
           .get(const GetOptions(source: Source.server));
-      return FirebaseAuth.instance.currentUser?.uid == user.uid &&
+      return FirebaseBackend.auth.currentUser?.uid == user.uid &&
           snapshot.data()?['role'] == 'admin';
     } catch (error, stackTrace) {
       developer.log(
