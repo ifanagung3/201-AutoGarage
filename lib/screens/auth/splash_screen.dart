@@ -1,5 +1,5 @@
-﻿import 'dart:async';
-import 'package:firebase_auth/firebase_auth.dart';
+import '../../core/config/firebase_backend.dart';
+import 'dart:async';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -26,24 +26,29 @@ class _SplashScreenState extends State<SplashScreen> {
     if (!mounted) return;
 
     if (Firebase.apps.isEmpty) {
-      context.go('/onboarding');
+      context.goNamed('onboarding');
       return;
     }
 
     try {
-      final user = FirebaseAuth.instance.currentUser;
+      final user = FirebaseBackend.auth.currentUser;
       if (user == null) {
-        context.go('/onboarding');
+        context.goNamed('onboarding');
         return;
       }
 
-      // User already signed in — check role and redirect accordingly.
+      if (!user.emailVerified) {
+        context.goNamed('verifyEmail');
+        return;
+      }
+
+      // User already signed in and verified — check role and redirect accordingly.
       final isAdmin = await AdminAccessService.instance.isCurrentUserAdmin();
       if (!mounted) return;
-      context.go(isAdmin ? '/admin' : '/home');
+      context.goNamed(isAdmin ? 'adminDashboard' : 'home');
     } catch (_) {
       if (!mounted) return;
-      context.go('/onboarding');
+      context.goNamed('onboarding');
     }
   }
 

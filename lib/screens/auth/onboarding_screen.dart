@@ -30,7 +30,7 @@ class OnboardingScreen extends StatelessWidget {
                           Column(
                             children: [
                               Image.asset(
-                                'assets/images/201_auto_garage_brand.png',
+                                'assets/images/201_auto_garage_brand_hd.png',
                                 width: 142,
                                 height: 142,
                                 fit: BoxFit.contain,
@@ -98,7 +98,7 @@ class OnboardingScreen extends StatelessWidget {
                               SizedBox(
                                 width: double.infinity,
                                 child: GradientAction(
-                                  onPressed: () => context.go('/sign-in'),
+                                  onPressed: () => context.goNamed('signIn'),
                                   child: Text(
                                     'Masuk',
                                     style: GoogleFonts.poppins(
@@ -113,7 +113,7 @@ class OnboardingScreen extends StatelessWidget {
                                 width: double.infinity,
                                 height: 48,
                                 child: OutlinedButton(
-                                  onPressed: () => context.go('/sign-up'),
+                                  onPressed: () => context.goNamed('signUp'),
                                   style: OutlinedButton.styleFrom(
                                     foregroundColor: authInk,
                                     side: const BorderSide(

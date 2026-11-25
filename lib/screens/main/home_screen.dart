@@ -1,10 +1,9 @@
-import 'package:firebase_auth/firebase_auth.dart';
+import '../../core/config/firebase_backend.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/theme/app_colors.dart';
-import '../../models/booking_draft.dart';
 import '../../models/booking_model.dart';
 import '../../models/garage_service.dart';
 import '../../services/booking_service.dart';
@@ -35,7 +34,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final user = FirebaseAuth.instance.currentUser;
+    final user = FirebaseBackend.auth.currentUser;
     final displayName = user?.displayName?.trim() ?? '';
     final firstName =
         displayName.isEmpty ? 'Pelanggan' : displayName.split(' ').first;
@@ -64,7 +63,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Row(
                   children: [
                     Image.asset(
-                      'assets/images/201_auto_garage_brand.png',
+                      'assets/images/201_auto_garage_brand_hd.png',
                       width: 54,
                       height: 54,
                       fit: BoxFit.contain,
@@ -97,7 +96,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     IconButton(
                       tooltip: 'Notifikasi',
-                      onPressed: () => context.go('/notifikasi'),
+                      onPressed: () => context.goNamed('notifications'),
                       icon: const Icon(Icons.notifications_none_rounded),
                     ),
                   ],
@@ -167,7 +166,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   builder: (context, snapshot) {
                     if (snapshot.hasError) {
                       return InkWell(
-                        onTap: () => context.go('/status'),
+                        onTap: () => context.goNamed('serviceStatus'),
                         borderRadius: BorderRadius.circular(16),
                         child: Container(
                           padding: const EdgeInsets.all(16),
@@ -190,8 +189,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     final isLoading =
                         snapshot.connectionState == ConnectionState.waiting;
                     return InkWell(
-                      onTap: () => context.go(
-                        booking == null ? '/booking/layanan' : '/status',
+                      onTap: () => context.goNamed(
+                        booking == null ? 'bookingService' : 'serviceStatus',
                       ),
                       borderRadius: BorderRadius.circular(16),
                       child: Container(
@@ -266,7 +265,7 @@ class _HomeScreenState extends State<HomeScreen> {
               padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
               sliver: SliverToBoxAdapter(
                 child: InkWell(
-                  onTap: () => context.go('/estimasi'),
+                  onTap: () => context.goNamed('costEstimate'),
                   borderRadius: BorderRadius.circular(16),
                   child: Ink(
                     padding: const EdgeInsets.all(16),
@@ -338,7 +337,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                     TextButton(
-                      onPressed: () => context.push('/booking/layanan'),
+                      onPressed: () => context.pushNamed('bookingService'),
                       child: const Text('Lihat semua'),
                     ),
                   ],
@@ -370,9 +369,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       final service = services[index];
                       return _ServiceCard(
                         service: service,
-                        onTap: () => context.push(
-                          '/booking/layanan',
-                          extra: BookingDraft(serviceName: service.name),
+                        onTap: () => context.pushNamed(
+                          'serviceDetail',
+                          extra: service,
                         ),
                       );
                     },

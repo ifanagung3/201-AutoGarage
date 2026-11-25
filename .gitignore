@@ -47,3 +47,14 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Local Firebase Emulator runtimes and data
+.local-tools/
+.emulator-data/
+
+# Android release signing credentials
+/android/key.properties
+/android/app/*.jks
+
+# Local Firebase iOS configuration
+/ios/Runner/GoogleService-Info.plist

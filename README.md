@@ -3,7 +3,7 @@
 
 [![Flutter](https://img.shields.io/badge/Flutter-3.47.5-02569B?logo=flutter)](https://flutter.dev)
 [![Firebase](https://img.shields.io/badge/Firebase-Firestore_%26_Auth-FFCA28?logo=firebase)](https://firebase.google.com)
-[![Build Status](https://img.shields.io/badge/Tests-100%25_Passed-10B981)](#-unit-testing)
+[![Flutter tests](https://github.com/ifanagung3/201-AutoGarage/actions/workflows/flutter-tests.yml/badge.svg)](https://github.com/ifanagung3/201-AutoGarage/actions/workflows/flutter-tests.yml)
 
 ---
 
@@ -68,7 +68,8 @@ flutter pub get
 flutter run
 ```
 
-Untuk menjalankan API prediksi Python dari **perangkat Android fisik**, jalankan
+URL API prediksi dapat ditentukan dengan `--dart-define=ML_API_URL=<URL>`.
+Untuk menjalankan backend lokal dari **perangkat Android fisik**, jalankan
 server di komputer dengan `python_backend/app.py`, pastikan perangkat dan
 komputer berada di jaringan yang sama, lalu gunakan alamat IPv4 komputer:
 
@@ -78,9 +79,11 @@ flutter run -d <device-id> --dart-define=ML_API_URL=http://<IP-KOMPUTER>:5000/pr
 
 Contoh, ganti `192.168.1.10` dengan alamat IPv4 komputer yang terlihat di
 `ipconfig`. Izinkan koneksi masuk ke port `5000` di Windows Firewall bila
-diperlukan. Untuk emulator Android, alamat default `10.0.2.2` tetap digunakan.
-HTTP tanpa enkripsi hanya diizinkan untuk build debug Android; gunakan HTTPS
-untuk deployment.
+diperlukan. Pada build debug, HTTP hanya diizinkan untuk alamat localhost atau
+jaringan privat; emulator Android memakai default `10.0.2.2`. Build release
+harus diberi URL HTTPS yang telah di-deploy, misalnya
+`--dart-define=ML_API_URL=https://api.example.com/predict`. Jika URL release
+kosong atau bukan HTTPS, aplikasi memakai estimator lokal di perangkat.
 
 ### 2. Jalankan Unit Test:
 ```bash
@@ -99,3 +102,9 @@ mengubah data Firebase produksi. Emulator Firestore memerlukan Java.
 ---
 
 **© 2026 201 Auto Garage - Mobile Servis Kendaraan**
+
+
+## Pengembangan lokal
+
+Panduan setup dan pengujian lokal tersedia di
+[DOCS/SETUP_LOCAL.md](DOCS/SETUP_LOCAL.md).

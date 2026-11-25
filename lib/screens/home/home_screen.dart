@@ -40,7 +40,8 @@ class HomeScreen extends StatelessWidget {
                   ),
                   Row(
                     children: [
-                      Icon(Icons.signal_cellular_4_bar, color: textSecondary, size: 14),
+                      Icon(Icons.signal_cellular_4_bar,
+                          color: textSecondary, size: 14),
                       const SizedBox(width: 4),
                       Icon(Icons.wifi, color: textSecondary, size: 14),
                       const SizedBox(width: 4),
@@ -143,7 +144,8 @@ class HomeScreen extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(
                             color: Colors.black.withValues(alpha: 0.2),
                             borderRadius: BorderRadius.circular(30),
@@ -190,7 +192,8 @@ class HomeScreen extends StatelessWidget {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.white,
                         foregroundColor: primaryColor,
-                        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 18, vertical: 10),
                         elevation: 0,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -274,7 +277,8 @@ class HomeScreen extends StatelessWidget {
                                 ),
                               ),
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 3),
                                 decoration: BoxDecoration(
                                   color: surfaceColor,
                                   borderRadius: BorderRadius.circular(6),
@@ -313,9 +317,10 @@ class HomeScreen extends StatelessWidget {
                 children: [
                   Expanded(
                     child: GestureDetector(
-                      onTap: () => context.go('/booking/layanan'),
+                      onTap: () => context.goNamed('bookingService'),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 14),
+                        padding: const EdgeInsets.symmetric(
+                            vertical: 16, horizontal: 14),
                         decoration: BoxDecoration(
                           color: primaryColor,
                           borderRadius: BorderRadius.circular(16),
@@ -357,7 +362,8 @@ class HomeScreen extends StatelessWidget {
                                   Text(
                                     'Servis Mobil',
                                     style: GoogleFonts.poppins(
-                                      color: Colors.white.withValues(alpha: 0.85),
+                                      color:
+                                          Colors.white.withValues(alpha: 0.85),
                                       fontSize: 11,
                                     ),
                                   ),
@@ -372,9 +378,10 @@ class HomeScreen extends StatelessWidget {
                   const SizedBox(width: 14),
                   Expanded(
                     child: GestureDetector(
-                      onTap: () => context.go('/status'),
+                      onTap: () => context.goNamed('serviceStatus'),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 14),
+                        padding: const EdgeInsets.symmetric(
+                            vertical: 16, horizontal: 14),
                         decoration: BoxDecoration(
                           color: cardColor,
                           borderRadius: BorderRadius.circular(16),
@@ -440,7 +447,7 @@ class HomeScreen extends StatelessWidget {
                     ),
                   ),
                   GestureDetector(
-                    onTap: () => context.go('/riwayat'),
+                    onTap: () => context.goNamed('serviceHistory'),
                     child: Text(
                       'Lihat Semua',
                       style: GoogleFonts.poppins(
@@ -508,7 +515,8 @@ class HomeScreen extends StatelessWidget {
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: statusColor.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(20),

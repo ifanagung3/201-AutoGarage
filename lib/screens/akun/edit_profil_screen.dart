@@ -1,7 +1,7 @@
+import '../../core/config/firebase_backend.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../core/theme/app_colors.dart';
 import '../../services/user_profile_service.dart';
@@ -28,13 +28,13 @@ class _EditProfilScreenState extends State<EditProfilScreen> {
   }
 
   void _loadUserProfile() async {
-    final user = FirebaseAuth.instance.currentUser;
+    final user = FirebaseBackend.auth.currentUser;
     if (user != null) {
       _nameController.text = user.displayName ?? '';
       _phoneController.text = user.phoneNumber ?? '';
 
       try {
-        final doc = await FirebaseFirestore.instance
+        final doc = await FirebaseBackend.firestore
             .collection('users')
             .doc(user.uid)
             .get();
@@ -70,7 +70,7 @@ class _EditProfilScreenState extends State<EditProfilScreen> {
     setState(() => _isLoading = true);
 
     try {
-      final user = FirebaseAuth.instance.currentUser;
+      final user = FirebaseBackend.auth.currentUser;
       if (user != null) {
         final name = _nameController.text.trim();
         final phone = _phoneController.text.trim();
@@ -79,7 +79,7 @@ class _EditProfilScreenState extends State<EditProfilScreen> {
         await user.updateDisplayName(name);
         await UserProfileService.ensure(user, name: name);
 
-        await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
+        await FirebaseBackend.firestore.collection('users').doc(user.uid).set({
           'name': name,
           'phone': phone,
           'address': address,
@@ -116,7 +116,7 @@ class _EditProfilScreenState extends State<EditProfilScreen> {
     if (context.canPop()) {
       context.pop();
     } else {
-      context.go('/akun');
+      context.goNamed('account');
     }
   }
 
@@ -130,7 +130,7 @@ class _EditProfilScreenState extends State<EditProfilScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final user = FirebaseAuth.instance.currentUser;
+    final user = FirebaseBackend.auth.currentUser;
 
     return PopScope(
       canPop: false,
