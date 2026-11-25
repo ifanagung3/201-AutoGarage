@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -5,7 +6,9 @@ import '../../services/auth_service.dart';
 import '../../services/admin_access_service.dart';
 
 class AdminLoginScreen extends StatefulWidget {
-  const AdminLoginScreen({super.key});
+  const AdminLoginScreen({super.key, this.authenticate});
+
+  final Future<bool> Function(String email, String password)? authenticate;
 
   @override
   State<AdminLoginScreen> createState() => _AdminLoginScreenState();
@@ -13,47 +16,63 @@ class AdminLoginScreen extends StatefulWidget {
 
 class _AdminLoginScreenState extends State<AdminLoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController(text: 'admin@autogarage.com');
+  final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
 
   bool _isLoading = false;
   bool _obscurePassword = true;
   String? _errorMessage;
 
-  Future<void> _handleAdminLogin() async {
-    if (!_formKey.currentState!.validate()) return;
+  Future<bool> _authenticate(String email, String password) async {
+    final credential = await AuthService.instance.signInWithEmail(email, password);
+    final user = credential.user;
+    if (user == null || !user.emailVerified) {
+      await AuthService.instance.signOut();
+      return false;
+    }
+    final allowed = await AdminAccessService.instance.isCurrentUserAdmin();
+    if (!allowed) await AuthService.instance.signOut();
+    return allowed;
+  }
 
+  Future<void> _handleAdminLogin() async {
+    if (_isLoading || !_formKey.currentState!.validate()) return;
     setState(() {
       _isLoading = true;
       _errorMessage = null;
     });
-
     try {
-      final email = _emailController.text.trim();
-      final password = _passwordController.text.trim();
-
-      await AuthService.instance.signInWithEmail(email, password);
-
-      final isAdmin = await AdminAccessService.instance.isCurrentUserAdmin();
-
-      if (!isAdmin) {
-        await AuthService.instance.signOut();
-        setState(() {
-          _isLoading = false;
-          _errorMessage =
-              'Akun Anda tidak memiliki hak akses administrator. Silakan login sebagai pelanggan.';
-        });
+      final allowed = await (widget.authenticate ?? _authenticate)(
+        _emailController.text.trim(),
+        _passwordController.text,
+      );
+      if (!mounted) return;
+      if (!allowed) {
+        setState(() => _errorMessage =
+            'Akun Anda tidak memiliki hak akses administrator. Silakan login sebagai pelanggan.');
         return;
       }
-
+      context.goNamed('adminDashboard');
+    } on FirebaseAuthException catch (error) {
+      if (!mounted) return;
+      setState(() => _errorMessage = switch (error.code) {
+            'wrong-password' ||
+            'invalid-credential' ||
+            'user-not-found' =>
+              'Email atau kata sandi admin salah.',
+            'network-request-failed' =>
+              'Koneksi gagal. Periksa internet lalu coba lagi.',
+            'too-many-requests' =>
+              'Terlalu banyak percobaan. Silakan coba lagi nanti.',
+            _ => 'Login admin gagal. Periksa akun lalu coba lagi.',
+          });
+    } catch (_) {
       if (mounted) {
-        context.go('/admin');
+        setState(() => _errorMessage =
+            'Login admin gagal. Periksa koneksi dan konfigurasi akun lalu coba lagi.');
       }
-    } catch (e) {
-      setState(() {
-        _isLoading = false;
-        _errorMessage = 'Gagal login: ${e.toString()}';
-      });
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -77,18 +96,40 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  // Admin Badge Header
-                  Container(
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFF3B45).withValues(alpha: 0.15),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.admin_panel_settings_rounded,
-                      size: 64,
-                      color: Color(0xFFFF3B45),
-                    ),
+                  // Admin Brand Logo Header
+                  Stack(
+                    clipBehavior: Clip.none,
+                    alignment: Alignment.center,
+                    children: [
+                      Image.asset(
+                        'assets/images/201_auto_garage_brand_hd.png',
+                        width: 112,
+                        height: 112,
+                        fit: BoxFit.contain,
+                        filterQuality: FilterQuality.high,
+                        excludeFromSemantics: true,
+                      ),
+                      Positioned(
+                        right: -4,
+                        bottom: -2,
+                        child: Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFF3B45),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: const Color(0xFF0F172A),
+                              width: 2.5,
+                            ),
+                          ),
+                          child: const Icon(
+                            Icons.admin_panel_settings_rounded,
+                            size: 18,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 20),
 
@@ -140,6 +181,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                   // Email Input
                   TextFormField(
                     controller: _emailController,
+                    enabled: !_isLoading,
                     keyboardType: TextInputType.emailAddress,
                     style: GoogleFonts.poppins(color: Colors.white),
                     decoration: InputDecoration(
@@ -164,6 +206,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                   // Password Input
                   TextFormField(
                     controller: _passwordController,
+                    enabled: !_isLoading,
                     obscureText: _obscurePassword,
                     style: GoogleFonts.poppins(color: Colors.white),
                     decoration: InputDecoration(
@@ -179,8 +222,10 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                               : Icons.visibility_off_outlined,
                           color: const Color(0xFF94A3B8),
                         ),
-                        onPressed: () => setState(
-                            () => _obscurePassword = !_obscurePassword),
+                        onPressed: _isLoading
+                            ? null
+                            : () => setState(
+                                () => _obscurePassword = !_obscurePassword),
                       ),
                       filled: true,
                       fillColor: const Color(0xFF1E293B),
@@ -230,7 +275,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
 
                   // Switch to Customer Sign In
                   TextButton(
-                    onPressed: () => context.go('/sign-in'),
+                    onPressed: () => context.goNamed('signIn'),
                     child: Text(
                       '← Login Sebagai Pelanggan',
                       style: GoogleFonts.poppins(

@@ -1,7 +1,7 @@
+import '../../core/config/firebase_backend.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../core/theme/app_colors.dart';
 import '../../services/user_profile_service.dart';
@@ -28,13 +28,13 @@ class _DataDiriScreenState extends State<DataDiriScreen> {
   }
 
   Future<void> _loadUserData() async {
-    final user = FirebaseAuth.instance.currentUser;
+    final user = FirebaseBackend.auth.currentUser;
     if (user != null) {
       _emailController.text = user.email ?? '';
       _nameController.text = user.displayName ?? '';
 
       try {
-        final doc = await FirebaseFirestore.instance
+        final doc = await FirebaseBackend.firestore
             .collection('users')
             .doc(user.uid)
             .get();
@@ -62,7 +62,7 @@ class _DataDiriScreenState extends State<DataDiriScreen> {
   }
 
   Future<void> _saveUserData() async {
-    final user = FirebaseAuth.instance.currentUser;
+    final user = FirebaseBackend.auth.currentUser;
     if (user == null) return;
 
     if (_nameController.text.trim().isEmpty) {
@@ -77,7 +77,7 @@ class _DataDiriScreenState extends State<DataDiriScreen> {
       await user.updateDisplayName(_nameController.text.trim());
       await UserProfileService.ensure(user, name: _nameController.text.trim());
 
-      await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
+      await FirebaseBackend.firestore.collection('users').doc(user.uid).set({
         'uid': user.uid,
         'name': _nameController.text.trim(),
         'email': user.email ?? _emailController.text.trim(),
@@ -111,7 +111,7 @@ class _DataDiriScreenState extends State<DataDiriScreen> {
     if (context.canPop()) {
       context.pop();
     } else {
-      context.go('/akun');
+      context.goNamed('account');
     }
   }
 

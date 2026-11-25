@@ -25,15 +25,86 @@ void main() {
       expect(result.estimatedCost, greaterThan(0));
       expect(result.minCost, lessThanOrEqualTo(result.estimatedCost));
       expect(result.maxCost, greaterThanOrEqualTo(result.estimatedCost));
-      expect(result.confidenceScore, equals(0.94));
+      expect(result.confidenceScore, isNull);
     });
 
-    test('getModelMetrics returns valid skripsi evaluation metrics', () {
+    test('vehicle type affects the local estimate', () {
+      final service = RandomForestService.instance;
+      final estimates = [
+        'MPV',
+        'SUV',
+        'Sedan',
+        'Hatchback',
+        'City Car',
+      ]
+          .map(
+            (type) => service
+                .predictCost(
+                  ServiceEstimationInput(
+                    category: 'Servis Rutin',
+                    vehicleType: type,
+                    year: 2018,
+                    kilometer: 75000,
+                    replaceEngineOil: false,
+                  ),
+                )
+                .estimatedCost,
+          )
+          .toSet();
+
+      expect(estimates, hasLength(5));
+    });
+
+    test('model metrics are unavailable until actual samples are evaluated',
+        () {
       final metrics = RandomForestService.instance.getModelMetrics();
 
-      expect(metrics['algorithm'], equals('Random Forest Regression'));
-      expect(metrics['mape'], lessThan(10.0)); // MAPE < 10%
-      expect(metrics['rSquared'], greaterThan(0.85)); // R2 > 0.85
+      expect(metrics.sampleCount, 0);
+      expect(metrics.mape, isNull);
+      expect(metrics.rSquared, isNull);
+      expect(metrics.rmse, isNull);
+    });
+
+    test('evaluation metrics are calculated from actual sample costs', () {
+      final service = RandomForestService.instance;
+      final input = ServiceEstimationInput(
+        category: 'Tune Up',
+        vehicleType: 'MPV',
+        year: 2018,
+        kilometer: 75000,
+        replaceEngineOil: true,
+        replaceFilter: true,
+      );
+      final prediction = service.predictCost(input).estimatedCost;
+      final metrics = service.evaluateModel([
+        ModelEvaluationSample(input: input, actualCost: prediction * 1.1),
+        ModelEvaluationSample(input: input, actualCost: prediction * 0.9),
+      ]);
+
+      expect(metrics.sampleCount, 2);
+      expect(metrics.mape, closeTo(10.1010101, 0.0001));
+      expect(metrics.rSquared, isNotNull);
+      expect(metrics.rmse, greaterThan(0));
+      expect(service.getModelMetrics().sampleCount, 2);
+    });
+
+    test('evaluation rejects empty or invalid actual-cost samples', () {
+      final service = RandomForestService.instance;
+      expect(() => service.evaluateModel([]), throwsArgumentError);
+      expect(
+        () => service.evaluateModel([
+          ModelEvaluationSample(
+            input: ServiceEstimationInput(
+              category: 'Servis Rutin',
+              vehicleType: 'MPV',
+              year: 2020,
+              kilometer: 10000,
+            ),
+            actualCost: 0,
+          ),
+        ]),
+        throwsArgumentError,
+      );
     });
 
     test(
@@ -51,6 +122,25 @@ void main() {
       expect(apiResult.estimatedCost, greaterThan(0));
       expect(apiResult.estimatedDuration, greaterThan(0.0));
       expect(apiResult.recommendation.isNotEmpty, isTrue);
+    });
+
+    test('predictViaApi rejects non-local HTTP URLs', () async {
+      final service = RandomForestService.instance;
+      final originalUrl = service.apiUrl;
+      addTearDown(() => service.apiUrl = originalUrl);
+      service.apiUrl = 'http://example.com/predict';
+
+      final result = await service.predictViaApi(
+        carBrand: 'URL Guard',
+        carModel: 'Test',
+        carYear: 2020,
+        serviceType: 'HTTPS Guard',
+        mileage: 10000,
+        componentCount: 1,
+      );
+
+      expect(result.isFromRemoteApi, isFalse);
+      expect(result.estimatedCost, greaterThan(0));
     });
 
     test('predictViaApi uses cache for identical requests', () async {

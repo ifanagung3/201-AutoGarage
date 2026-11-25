@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/app_colors.dart';
 import '../../models/booking_model.dart';
@@ -122,8 +122,7 @@ class _AdminBookingScreenState extends State<AdminBookingScreen>
                   // userId. The customer name/phone override is written directly
                   // to the document via updateBookingDetails after creation so
                   // the admin-entered values are stored correctly.
-                  final bookingId =
-                      await BookingService.instance.createBooking(
+                  final bookingId = await BookingService.instance.createBooking(
                     vehicleName: vehicleController.text.trim(),
                     vehiclePlat: platController.text.trim(),
                     vehicleYear: 2020,
@@ -132,8 +131,7 @@ class _AdminBookingScreenState extends State<AdminBookingScreen>
                     bookingDate: DateTime.now(),
                     bookingTime: '09:00 WIB',
                     estimatedCost:
-                        double.tryParse(costController.text.trim()) ??
-                            350000,
+                        double.tryParse(costController.text.trim()) ?? 350000,
                     notes: 'Booking manual oleh Admin',
                   );
 
@@ -267,8 +265,8 @@ class _AdminBookingScreenState extends State<AdminBookingScreen>
                 }
                 if (!snapshot.hasData) {
                   return const Center(
-                      child: CircularProgressIndicator(
-                          color: Color(0xFFFF3B45)));
+                      child:
+                          CircularProgressIndicator(color: Color(0xFFFF3B45)));
                 }
 
                 final allBookings = snapshot.data!;
@@ -285,26 +283,22 @@ class _AdminBookingScreenState extends State<AdminBookingScreen>
                   controller: _tabs,
                   children: [
                     _BookingList(
-                        bookings: filtered,
-                        confirmAction: _confirmAction),
+                        bookings: filtered, confirmAction: _confirmAction),
                     _BookingList(
                         bookings: filtered
-                            .where((b) => b.status == 'Menunggu')
+                            .where((b) => b.status == BookingStatus.waiting)
                             .toList(),
                         confirmAction: _confirmAction),
                     _BookingList(
                         bookings: filtered
                             .where((b) =>
-                                b.status == 'Proses Pengecekan' ||
-                                b.status == 'Sedang Dikerjakan' ||
-                                b.status == 'Quality Check')
+                                BookingStatus.processing.contains(b.status))
                             .toList(),
                         confirmAction: _confirmAction),
                     _BookingList(
                         bookings: filtered
-                            .where((b) =>
-                                b.status == 'Selesai' ||
-                                b.status == 'Dibatalkan')
+                            .where(
+                                (b) => BookingStatus.history.contains(b.status))
                             .toList(),
                         confirmAction: _confirmAction),
                   ],
@@ -379,12 +373,12 @@ class _BookingList extends StatelessWidget {
                     ),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: (booking.status == 'Selesai'
+                      color: (booking.status == BookingStatus.completed
                               ? const Color(0xFF10B981)
-                              : booking.status == 'Dibatalkan'
+                              : booking.status == BookingStatus.cancelled
                                   ? Colors.red
                                   : const Color(0xFFFF3B45))
                           .withValues(alpha: 0.15),
@@ -394,21 +388,19 @@ class _BookingList extends StatelessWidget {
                         style: GoogleFonts.poppins(
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
-                            color: booking.status == 'Selesai'
+                            color: booking.status == BookingStatus.completed
                                 ? const Color(0xFF10B981)
-                                : booking.status == 'Dibatalkan'
+                                : booking.status == BookingStatus.cancelled
                                     ? Colors.redAccent
                                     : const Color(0xFFFF3B45))),
                   ),
                 ],
               ),
               const SizedBox(height: 10),
-              Text(
-                  'Pelanggan: ${booking.userName} (${booking.userPhone})',
+              Text('Pelanggan: ${booking.userName} (${booking.userPhone})',
                   style: GoogleFonts.poppins(
                       fontSize: 13, color: AppColors.textPrimary)),
-              Text(
-                  'Kendaraan: ${booking.vehicleName} [${booking.vehiclePlat}]',
+              Text('Kendaraan: ${booking.vehicleName} [${booking.vehiclePlat}]',
                   style: GoogleFonts.poppins(
                       fontSize: 13, color: AppColors.textPrimary)),
               Text('Layanan: ${booking.serviceName}',
@@ -421,16 +413,16 @@ class _BookingList extends StatelessWidget {
               const SizedBox(height: 12),
               Row(
                 children: [
-                  if (booking.status == 'Menunggu') ...[
+                  if (booking.status == BookingStatus.waiting) ...[
                     ElevatedButton(
                       onPressed: () => confirmAction(
                         context,
                         title: 'Terima Booking?',
                         message:
                             'Booking ${booking.id} akan diproses ke tahap Pengecekan.',
-                        onConfirm: () =>
-                            BookingService.instance.updateBookingStatus(
-                                booking.id, 'Proses Pengecekan', 2),
+                        onConfirm: () => BookingService.instance
+                            .updateBookingStatus(
+                                booking.id, BookingStatus.inspection, 2),
                       ),
                       style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF10B981)),
@@ -441,12 +433,11 @@ class _BookingList extends StatelessWidget {
                       onPressed: () => confirmAction(
                         context,
                         title: 'Tolak Booking?',
-                        message:
-                            'Booking ${booking.id} akan dibatalkan.',
+                        message: 'Booking ${booking.id} akan dibatalkan.',
                         // FIX: step must be 0 for Dibatalkan (Firestore rules enforce this)
-                        onConfirm: () =>
-                            BookingService.instance.updateBookingStatus(
-                                booking.id, 'Dibatalkan', 0),
+                        onConfirm: () => BookingService.instance
+                            .updateBookingStatus(
+                                booking.id, BookingStatus.cancelled, 0),
                       ),
                       style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.redAccent),
@@ -454,8 +445,7 @@ class _BookingList extends StatelessWidget {
                     ),
                   ],
                   const Spacer(),
-                  if (booking.status != 'Selesai' &&
-                      booking.status != 'Dibatalkan')
+                  if (!BookingStatus.history.contains(booking.status))
                     IconButton(
                       icon: const Icon(Icons.delete_outline_rounded,
                           color: Colors.redAccent),

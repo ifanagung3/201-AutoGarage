@@ -1,3 +1,4 @@
+import '../core/config/firebase_backend.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../models/vehicle_model.dart';
@@ -6,8 +7,8 @@ class VehicleService {
   static final VehicleService instance = VehicleService._internal();
   VehicleService._internal();
 
-  final FirebaseFirestore _db = FirebaseFirestore.instance;
-  final FirebaseAuth _auth = FirebaseAuth.instance;
+  final FirebaseFirestore _db = FirebaseBackend.firestore;
+  final FirebaseAuth _auth = FirebaseBackend.auth;
 
   String? get currentUserId => _auth.currentUser?.uid;
 

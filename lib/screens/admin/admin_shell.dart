@@ -32,64 +32,67 @@ class _AdminShellState extends State<AdminShell> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (ctx) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Fitur Admin Lainnya',
-              style: GoogleFonts.poppins(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-              ),
-            ),
-            const SizedBox(height: 16),
-            ListTile(
-              leading: Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFF3B45).withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(12),
+      builder: (ctx) => SafeArea(
+        top: false,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Fitur Admin Lainnya',
+                style: GoogleFonts.poppins(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
                 ),
-                child: const Icon(Icons.attach_money, color: Color(0xFFFF3B45)),
               ),
-              title: Text('Input Estimasi Biaya',
-                  style: GoogleFonts.poppins(
-                      color: Colors.white, fontWeight: FontWeight.w600)),
-              subtitle: Text('Kelola dan sesuaikan estimasi biaya servis',
-                  style: GoogleFonts.poppins(
-                      color: Colors.grey[400], fontSize: 12)),
-              onTap: () {
-                Navigator.pop(ctx);
-                context.go('/admin/estimasi');
-              },
-            ),
-            const SizedBox(height: 8),
-            ListTile(
-              leading: Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEC4899).withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(12),
+              const SizedBox(height: 16),
+              ListTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFF3B45).withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(Icons.attach_money, color: Color(0xFFFF3B45)),
                 ),
-                child: const Icon(Icons.local_offer, color: Color(0xFFEC4899)),
+                title: Text('Input Estimasi Biaya',
+                    style: GoogleFonts.poppins(
+                        color: Colors.white, fontWeight: FontWeight.w600)),
+                subtitle: Text('Kelola dan sesuaikan estimasi biaya servis',
+                    style: GoogleFonts.poppins(
+                        color: Colors.grey[400], fontSize: 12)),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  context.goNamed('adminEstimates');
+                },
               ),
-              title: Text('Kelola Kode Promo',
-                  style: GoogleFonts.poppins(
-                      color: Colors.white, fontWeight: FontWeight.w600)),
-              subtitle: Text('Tambah dan atur diskon promo pelanggan',
-                  style: GoogleFonts.poppins(
-                      color: Colors.grey[400], fontSize: 12)),
-              onTap: () {
-                Navigator.pop(ctx);
-                context.go('/admin/promo');
-              },
-            ),
-            const SizedBox(height: 16),
-          ],
+              const SizedBox(height: 8),
+              ListTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEC4899).withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(Icons.local_offer, color: Color(0xFFEC4899)),
+                ),
+                title: Text('Kelola Kode Promo',
+                    style: GoogleFonts.poppins(
+                        color: Colors.white, fontWeight: FontWeight.w600)),
+                subtitle: Text('Tambah dan atur diskon promo pelanggan',
+                    style: GoogleFonts.poppins(
+                        color: Colors.grey[400], fontSize: 12)),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  context.goNamed('adminPromos');
+                },
+              ),
+              const SizedBox(height: 16),
+            ],
+          ),
         ),
       ),
     );
@@ -105,7 +108,7 @@ class _AdminShellState extends State<AdminShell> {
         if (didPop) return;
 
         if (currentIndex != 0) {
-          context.go('/admin');
+          context.goNamed('adminDashboard');
           return;
         }
 
@@ -175,13 +178,13 @@ class _AdminShellState extends State<AdminShell> {
               onDestinationSelected: (index) {
                 switch (index) {
                   case 0:
-                    context.go('/admin');
+                    context.goNamed('adminDashboard');
                     break;
                   case 1:
-                    context.go('/admin/booking');
+                    context.goNamed('adminBookings');
                     break;
                   case 2:
-                    context.go('/admin/servis');
+                    context.goNamed('adminServices');
                     break;
                   case 3:
                     _showMoreMenu(context);

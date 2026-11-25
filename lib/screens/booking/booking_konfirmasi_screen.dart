@@ -72,7 +72,7 @@ class _BookingKonfirmasiScreenState extends State<BookingKonfirmasiScreen> {
     if (context.canPop()) {
       context.pop();
     } else {
-      context.go('/booking/waktu', extra: widget.draft);
+      context.goNamed('bookingTime', extra: widget.draft);
     }
   }
 
@@ -113,7 +113,7 @@ class _BookingKonfirmasiScreenState extends State<BookingKonfirmasiScreen> {
             backgroundColor: Colors.green,
           ),
         );
-        context.go('/booking/sukses', extra: widget.draft);
+        context.goNamed('bookingSuccess', extra: widget.draft);
       }
     } catch (e) {
       if (mounted) {

@@ -1,4 +1,5 @@
-﻿import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../core/config/firebase_backend.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -11,7 +12,7 @@ class PromoScreen extends StatelessWidget {
     if (context.canPop()) {
       context.pop();
     } else {
-      context.go('/akun');
+      context.goNamed('account');
     }
   }
 
@@ -41,7 +42,7 @@ class PromoScreen extends StatelessWidget {
           ),
         ),
         body: StreamBuilder<QuerySnapshot>(
-          stream: FirebaseFirestore.instance
+          stream: FirebaseBackend.firestore
               .collection('promos')
               .where('isActive', isEqualTo: true)
               .snapshots(),

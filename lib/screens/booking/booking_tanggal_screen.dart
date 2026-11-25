@@ -1,8 +1,17 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/app_colors.dart';
 import '../../models/booking_draft.dart';
+
+DateTime firstAvailableBookingDate(DateTime now) {
+  var date =
+      DateTime(now.year, now.month, now.day).add(const Duration(days: 1));
+  while (date.weekday == DateTime.sunday) {
+    date = date.add(const Duration(days: 1));
+  }
+  return date;
+}
 
 class BookingTanggalScreen extends StatefulWidget {
   const BookingTanggalScreen({super.key, required this.draft});
@@ -20,7 +29,7 @@ class _BookingTanggalScreenState extends State<BookingTanggalScreen> {
     if (context.canPop()) {
       context.pop();
     } else {
-      context.go('/booking/layanan', extra: widget.draft);
+      context.goNamed('bookingService', extra: widget.draft);
     }
   }
 
@@ -32,7 +41,7 @@ class _BookingTanggalScreenState extends State<BookingTanggalScreen> {
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
-    final firstDate = now.add(const Duration(days: 1)); // minimum D+1
+    final firstDate = firstAvailableBookingDate(now);
     final lastDate = now.add(const Duration(days: 30));
 
     return PopScope(
@@ -87,8 +96,8 @@ class _BookingTanggalScreenState extends State<BookingTanggalScreen> {
                 child: ElevatedButton(
                   onPressed: selectedDate == null
                       ? null
-                      : () => context.push(
-                            '/booking/waktu',
+                      : () => context.pushNamed(
+                            'bookingTime',
                             extra: widget.draft.copyWith(
                               bookingDate: selectedDate,
                             ),

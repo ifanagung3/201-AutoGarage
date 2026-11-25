@@ -1,4 +1,5 @@
-﻿import 'package:flutter/material.dart';
+import 'widgets/admin_data_error.dart';
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
@@ -8,7 +9,9 @@ import '../../services/auth_service.dart';
 import '../../services/booking_service.dart';
 
 class AdminDashboardScreen extends StatelessWidget {
-  const AdminDashboardScreen({super.key});
+  const AdminDashboardScreen({super.key, this.bookingsStream});
+
+  final Stream<List<BookingModel>>? bookingsStream;
 
   @override
   Widget build(BuildContext context) {
@@ -19,24 +22,27 @@ class AdminDashboardScreen extends StatelessWidget {
       backgroundColor: AppColors.softBg,
       body: SafeArea(
         child: StreamBuilder<List<BookingModel>>(
-          stream: BookingService.instance.streamAllBookings(),
+          stream: bookingsStream ?? BookingService.instance.streamAllBookings(),
           builder: (context, snapshot) {
+            if (snapshot.hasError) return const AdminDataError();
+
+            if (!snapshot.hasData) {
+              return const Center(child: CircularProgressIndicator());
+            }
             final bookings = snapshot.data ?? [];
 
             final totalCount = bookings.length;
             final pendingCount =
-                bookings.where((b) => b.status == 'Menunggu').length;
+                bookings.where((b) => b.status == BookingStatus.waiting).length;
             final activeCount = bookings
-                .where((b) =>
-                    b.status == 'Proses Pengecekan' ||
-                    b.status == 'Sedang Dikerjakan' ||
-                    b.status == 'Quality Check')
+                .where((b) => BookingStatus.processing.contains(b.status))
                 .length;
-            final completedCount =
-                bookings.where((b) => b.status == 'Selesai').length;
+            final completedCount = bookings
+                .where((b) => b.status == BookingStatus.completed)
+                .length;
 
             final totalRevenue = bookings
-                .where((b) => b.status == 'Selesai')
+                .where((b) => b.status == BookingStatus.completed)
                 .fold(0.0, (sum, item) => sum + item.estimatedCost);
 
             return CustomScrollView(
@@ -110,7 +116,7 @@ class AdminDashboardScreen extends StatelessWidget {
                           tooltip: 'Keluar Admin',
                           onPressed: () async {
                             await AuthService.instance.signOut();
-                            if (context.mounted) context.go('/sign-in');
+                            if (context.mounted) context.goNamed('signIn');
                           },
                         ),
                       ],
@@ -164,8 +170,7 @@ class AdminDashboardScreen extends StatelessWidget {
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 10, vertical: 4),
                                   decoration: BoxDecoration(
-                                    color:
-                                        Colors.white.withValues(alpha: 0.2),
+                                    color: Colors.white.withValues(alpha: 0.2),
                                     borderRadius: BorderRadius.circular(12),
                                   ),
                                   child: Row(
@@ -197,8 +202,7 @@ class AdminDashboardScreen extends StatelessWidget {
                               'Akumulasi dari $completedCount transaksi servis yang berstatus Selesai',
                               style: GoogleFonts.poppins(
                                   fontSize: 12,
-                                  color:
-                                      Colors.white.withValues(alpha: 0.85)),
+                                  color: Colors.white.withValues(alpha: 0.85)),
                             ),
                           ],
                         ),
@@ -266,7 +270,7 @@ class AdminDashboardScreen extends StatelessWidget {
                               subtitle: 'Hitung Biaya',
                               icon: Icons.calculate_rounded,
                               color: const Color(0xFFFF3B45),
-                              onTap: () => context.go('/admin/estimasi'),
+                              onTap: () => context.goNamed('adminEstimates'),
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -276,7 +280,7 @@ class AdminDashboardScreen extends StatelessWidget {
                               subtitle: 'Sync Profile',
                               icon: Icons.people_alt_rounded,
                               color: const Color(0xFFFF3B45),
-                              onTap: () => context.go('/admin/pelanggan'),
+                              onTap: () => context.goNamed('adminCustomers'),
                             ),
                           ),
                         ],
@@ -290,7 +294,7 @@ class AdminDashboardScreen extends StatelessWidget {
                               subtitle: 'Diskon Bengkel',
                               icon: Icons.local_offer_rounded,
                               color: const Color(0xFFEC4899),
-                              onTap: () => context.go('/admin/promo'),
+                              onTap: () => context.goNamed('adminPromos'),
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -300,7 +304,7 @@ class AdminDashboardScreen extends StatelessWidget {
                               subtitle: 'Update Progress',
                               icon: Icons.speed_rounded,
                               color: const Color(0xFF10B981),
-                              onTap: () => context.go('/admin/servis'),
+                              onTap: () => context.goNamed('adminServices'),
                             ),
                           ),
                         ],

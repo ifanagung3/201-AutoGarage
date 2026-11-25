@@ -1,3 +1,4 @@
+import '../../core/config/firebase_backend.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -25,7 +26,7 @@ class _AdminPelangganScreenState extends State<AdminPelangganScreen> {
 
   Stream<List<Map<String, dynamic>>> _streamPelanggan() {
     return widget.customersStream ??
-        FirebaseFirestore.instance
+        FirebaseBackend.firestore
             .collection('users')
             .where('role', whereIn: ['user', 'customer'])
             .snapshots()

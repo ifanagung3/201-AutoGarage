@@ -1,3 +1,4 @@
+import 'widgets/admin_data_error.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/app_colors.dart';
@@ -5,7 +6,9 @@ import '../../models/booking_model.dart';
 import '../../services/booking_service.dart';
 
 class AdminServisScreen extends StatelessWidget {
-  const AdminServisScreen({super.key});
+  const AdminServisScreen({super.key, this.bookingsStream});
+
+  final Stream<List<BookingModel>>? bookingsStream;
 
   @override
   Widget build(BuildContext context) {
@@ -19,8 +22,10 @@ class AdminServisScreen extends StatelessWidget {
                 fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
       ),
       body: StreamBuilder<List<BookingModel>>(
-        stream: BookingService.instance.streamAllBookings(),
+        stream: bookingsStream ?? BookingService.instance.streamAllBookings(),
         builder: (context, snapshot) {
+          if (snapshot.hasError) return const AdminDataError();
+
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(
                 child: CircularProgressIndicator(color: Color(0xFFFF3B45)));
@@ -28,7 +33,7 @@ class AdminServisScreen extends StatelessWidget {
 
           final allBookings = snapshot.data ?? [];
           final activeServisList = allBookings
-              .where((b) => b.status != 'Selesai' && b.status != 'Dibatalkan')
+              .where((b) => !BookingStatus.history.contains(b.status))
               .toList();
 
           if (activeServisList.isEmpty) {
@@ -80,18 +85,18 @@ class _ServisCard extends StatelessWidget {
     int nextStep = booking.currentStep + 1;
     String nextStatus = booking.status;
 
-    if (nextStep == 2) nextStatus = 'Proses Pengecekan';
-    if (nextStep == 3) nextStatus = 'Sedang Dikerjakan';
-    if (nextStep == 4) nextStatus = 'Quality Check';
+    if (nextStep == 2) nextStatus = BookingStatus.inspection;
+    if (nextStep == 3) nextStatus = BookingStatus.inProgress;
+    if (nextStep == 4) nextStatus = BookingStatus.qualityCheck;
     if (nextStep >= 5) {
       nextStep = 5;
-      nextStatus = 'Selesai';
+      nextStatus = BookingStatus.completed;
     }
 
-    await BookingService.instance
-        .updateBookingStatus(booking.id, nextStatus, nextStep);
-
-    if (context.mounted) {
+    try {
+      await BookingService.instance
+          .updateBookingStatus(booking.id, nextStatus, nextStep);
+      if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -99,6 +104,12 @@ class _ServisCard extends StatelessWidget {
           backgroundColor: Colors.green,
         ),
       );
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Tahap servis gagal diperbarui. Silakan coba lagi.'),
+        backgroundColor: Colors.red,
+      ));
     }
   }
 

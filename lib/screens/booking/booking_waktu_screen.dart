@@ -30,7 +30,7 @@ class _BookingWaktuScreenState extends State<BookingWaktuScreen> {
     if (context.canPop()) {
       context.pop();
     } else {
-      context.go('/booking/tanggal', extra: widget.draft);
+      context.goNamed('bookingDate', extra: widget.draft);
     }
   }
 
@@ -104,8 +104,8 @@ class _BookingWaktuScreenState extends State<BookingWaktuScreen> {
                 child: ElevatedButton(
                   onPressed: selectedTime == null
                       ? null
-                      : () => context.push(
-                            '/booking/konfirmasi',
+                      : () => context.pushNamed(
+                            'bookingConfirmation',
                             extra: widget.draft.copyWith(
                               bookingTime: selectedTime,
                             ),

@@ -20,7 +20,8 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
   static const Color textHintColor = Color(0xFF94A3B8);
   static const Color inputFillColor = Color(0xFFF3F5F9);
 
-  final TextEditingController _nameController = TextEditingController(text: 'Alexandre Morgan');
+  final TextEditingController _nameController =
+      TextEditingController(text: 'Alexandre Morgan');
   String _selectedGender = 'Laki-laki';
 
   @override
@@ -45,10 +46,11 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                   if (context.canPop()) {
                     context.pop();
                   } else {
-                    context.go('/otp');
+                    context.goNamed('otp');
                   }
                 },
-                icon: const Icon(Icons.arrow_back_ios_new_rounded, color: textPrimaryColor, size: 20),
+                icon: const Icon(Icons.arrow_back_ios_new_rounded,
+                    color: textPrimaryColor, size: 20),
                 padding: EdgeInsets.zero,
                 alignment: Alignment.centerLeft,
               ).animate().fadeIn(duration: 300.ms),
@@ -104,7 +106,9 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: cardColor,
-                        border: Border.all(color: primaryColor.withValues(alpha: 0.5), width: 2),
+                        border: Border.all(
+                            color: primaryColor.withValues(alpha: 0.5),
+                            width: 2),
                         boxShadow: [
                           BoxShadow(
                             color: primaryColor.withValues(alpha: 0.15),
@@ -156,21 +160,27 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
               const SizedBox(height: 8),
               TextFormField(
                 controller: _nameController,
-                style: GoogleFonts.poppins(color: textPrimaryColor, fontSize: 14),
+                style:
+                    GoogleFonts.poppins(color: textPrimaryColor, fontSize: 14),
                 decoration: InputDecoration(
                   filled: true,
                   fillColor: inputFillColor,
                   hintText: 'Nama lengkap Anda',
-                  hintStyle: GoogleFonts.poppins(color: textHintColor, fontSize: 14),
-                  prefixIcon: const Icon(Icons.person_outline_rounded, color: textSecondaryColor, size: 20),
-                  contentPadding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
+                  hintStyle:
+                      GoogleFonts.poppins(color: textHintColor, fontSize: 14),
+                  prefixIcon: const Icon(Icons.person_outline_rounded,
+                      color: textSecondaryColor, size: 20),
+                  contentPadding:
+                      const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(color: cardBorderColor, width: 1.2),
+                    borderSide:
+                        const BorderSide(color: cardBorderColor, width: 1.2),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(color: primaryColor, width: 1.5),
+                    borderSide:
+                        const BorderSide(color: primaryColor, width: 1.5),
                   ),
                 ),
               ).animate().fadeIn(delay: 200.ms, duration: 400.ms),
@@ -188,7 +198,8 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
               ),
               const SizedBox(height: 8),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                 decoration: BoxDecoration(
                   color: inputFillColor,
                   borderRadius: BorderRadius.circular(14),
@@ -199,11 +210,15 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                     value: _selectedGender,
                     dropdownColor: cardColor,
                     isExpanded: true,
-                    icon: const Icon(Icons.keyboard_arrow_down_rounded, color: textSecondaryColor),
-                    style: GoogleFonts.poppins(color: textPrimaryColor, fontSize: 14),
+                    icon: const Icon(Icons.keyboard_arrow_down_rounded,
+                        color: textSecondaryColor),
+                    style: GoogleFonts.poppins(
+                        color: textPrimaryColor, fontSize: 14),
                     items: const [
-                      DropdownMenuItem(value: 'Laki-laki', child: Text('Laki-laki')),
-                      DropdownMenuItem(value: 'Perempuan', child: Text('Perempuan')),
+                      DropdownMenuItem(
+                          value: 'Laki-laki', child: Text('Laki-laki')),
+                      DropdownMenuItem(
+                          value: 'Perempuan', child: Text('Perempuan')),
                     ],
                     onChanged: (val) {
                       if (val != null) setState(() => _selectedGender = val);
@@ -219,7 +234,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                 width: double.infinity,
                 height: 56,
                 child: ElevatedButton(
-                  onPressed: () => context.go('/allow-location'),
+                  onPressed: () => context.goNamed('allowLocation'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: primaryColor,
                     foregroundColor: Colors.white,
@@ -244,7 +259,10 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                     ],
                   ),
                 ),
-              ).animate().fadeIn(delay: 300.ms, duration: 400.ms).slideY(begin: 0.1, end: 0),
+              )
+                  .animate()
+                  .fadeIn(delay: 300.ms, duration: 400.ms)
+                  .slideY(begin: 0.1, end: 0),
             ],
           ),
         ),

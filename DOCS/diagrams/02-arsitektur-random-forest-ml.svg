@@ -1,0 +1,264 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1180" width="1600" height="1180">
+  <defs>
+    <style>
+      .font { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+      .title { font-size: 24px; font-weight: 800; fill: #FFFFFF; }
+      .subtitle { font-size: 13px; font-weight: 400; fill: #CBD5E1; }
+      .sec-title { font-size: 15px; font-weight: 800; fill: #FFFFFF; }
+      .sec-sub { font-size: 11.5px; font-weight: 500; fill: #E2E8F0; }
+      .box-title { font-size: 13px; font-weight: 700; fill: #0F172A; }
+      .box-text { font-size: 11.5px; font-weight: 400; fill: #334155; }
+      .box-code { font-size: 10.5px; font-weight: 600; fill: #475569; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+      .badge { font-size: 10px; font-weight: 700; }
+      .edge-label { font-size: 10.5px; font-weight: 600; fill: #475569; }
+    </style>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="115%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.08"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-purple" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#6D28D9"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#D97706"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+    </marker>
+  </defs>
+
+  <rect width="1600" height="1180" fill="#F8FAFC"/>
+
+  <!-- Header -->
+  <rect x="0" y="0" width="1600" height="88" fill="#0F172A"/>
+  <rect x="0" y="84" width="1600" height="4" fill="#7C3AED"/>
+  <text x="40" y="38" class="font title">201 AUTO GARAGE — Arsitektur Machine Learning (Random Forest)</text>
+  <text x="40" y="64" class="font subtitle">Pipeline Training Python (train_model.py), Server Inferensi Flask REST API (app.py), dan Fallback On-Device 15 Decision Trees (RandomForestService)</text>
+
+  <!-- ==================== SECTION A: TRAINING PIPELINE ==================== -->
+  <rect x="40" y="108" width="1520" height="288" rx="12" fill="#F5F3FF" stroke="#DDD6FE" stroke-width="1.5"/>
+  <path d="M 52 108 H 1548 A 12 12 0 0 1 1560 120 V 156 H 40 V 120 A 12 12 0 0 1 52 108 Z" fill="#6D28D9"/>
+  <text x="64" y="137" class="font sec-title">A. PIPELINE TRAINING MODEL OFFLINE — python_backend/train_model.py (scikit-learn)</text>
+  <text x="1536" y="137" text-anchor="end" class="font sec-sub">Dijalankan secara manual sebelum server Flask aktif</text>
+
+  <!-- Step 1: Dataset -->
+  <g filter="url(#shadow)">
+    <rect x="64" y="176" width="264" height="196" rx="10" fill="#FFFFFF" stroke="#8B5CF6" stroke-width="1.5"/>
+    <rect x="80" y="188" width="76" height="18" rx="9" fill="#EDE9FE"/>
+    <text x="118" y="200" text-anchor="middle" class="font badge" fill="#5B21B6">1. INPUT DATA</text>
+    <text x="80" y="222" class="font box-title">dataset_bengkel.csv</text>
+    <text x="80" y="242" class="font box-text">Fitur Input (X — 6 kolom):</text>
+    <text x="80" y="259" class="font box-code">• car_brand, car_model</text>
+    <text x="80" y="275" class="font box-code">• service_type (kategori)</text>
+    <text x="80" y="291" class="font box-code">• car_year, mileage</text>
+    <text x="80" y="307" class="font box-code">• component_count</text>
+    <text x="80" y="328" class="font box-text">Target (y — 2 output):</text>
+    <text x="80" y="345" class="font box-code">estimated_cost, estimated_duration</text>
+    <text x="80" y="362" class="font box-text">Saat ini berisi 10 data sampel awal.</text>
+  </g>
+
+  <!-- Step 2: Preprocessing -->
+  <g filter="url(#shadow)">
+    <rect x="364" y="176" width="264" height="196" rx="10" fill="#FFFFFF" stroke="#8B5CF6" stroke-width="1.5"/>
+    <rect x="380" y="188" width="102" height="18" rx="9" fill="#EDE9FE"/>
+    <text x="431" y="200" text-anchor="middle" class="font badge" fill="#5B21B6">2. PREPROCESSING</text>
+    <text x="380" y="222" class="font box-title">ColumnTransformer</text>
+    <text x="380" y="244" class="font box-text">• Fitur Kategorikal (3):</text>
+    <text x="390" y="261" class="font box-code">car_brand, car_model,</text>
+    <text x="390" y="276" class="font box-code">service_type</text>
+    <text x="390" y="293" class="font box-text">→ OneHotEncoder</text>
+    <text x="390" y="309" class="font box-code">  (handle_unknown='ignore')</text>
+    <text x="380" y="331" class="font box-text">• Fitur Numerikal (3):</text>
+    <text x="390" y="348" class="font box-code">car_year, mileage, component</text>
+    <text x="390" y="363" class="font box-text">→ passthrough (tanpa scaling)</text>
+  </g>
+
+  <!-- Step 3: Evaluation -->
+  <g filter="url(#shadow)">
+    <rect x="664" y="176" width="268" height="196" rx="10" fill="#FFFFFF" stroke="#8B5CF6" stroke-width="1.5"/>
+    <rect x="680" y="188" width="94" height="18" rx="9" fill="#EDE9FE"/>
+    <text x="727" y="200" text-anchor="middle" class="font badge" fill="#5B21B6">3. EVALUASI</text>
+    <text x="680" y="222" class="font box-title">Train-Test Split (Jika ≥ 10)</text>
+    <text x="680" y="244" class="font box-code">train_test_split(test_size=0.2,</text>
+    <text x="680" y="259" class="font box-code">                 random_state=42)</text>
+    <text x="680" y="282" class="font box-text">Metrik dicetak ke konsol:</text>
+    <text x="680" y="301" class="font box-text">• MAPE Biaya (%) &amp; Durasi (%)</text>
+    <text x="680" y="319" class="font box-text">• R-Squared (R²) Biaya &amp; Durasi</text>
+    <text x="680" y="337" class="font box-text">• RMSE Biaya (Rupiah)</text>
+    <text x="680" y="361" class="font box-code">80% data latih / 20% data uji</text>
+  </g>
+
+  <!-- Step 4: Dual Random Forest -->
+  <g filter="url(#shadow)">
+    <rect x="968" y="176" width="272" height="196" rx="10" fill="#FFFFFF" stroke="#8B5CF6" stroke-width="1.5"/>
+    <rect x="984" y="188" width="108" height="18" rx="9" fill="#EDE9FE"/>
+    <text x="1038" y="200" text-anchor="middle" class="font badge" fill="#5B21B6">4. FULL TRAINING</text>
+    <text x="984" y="222" class="font box-title">2x RandomForestRegressor</text>
+    <text x="984" y="244" class="font box-text">Latih ulang pada 100% dataset:</text>
+    <rect x="984" y="256" width="240" height="46" rx="6" fill="#F8FAFC" stroke="#CBD5E1"/>
+    <text x="994" y="274" class="font box-title">Model 1: model_cost_pipeline</text>
+    <text x="994" y="291" class="font box-code">n_estimators=100, random_state=42</text>
+    <rect x="984" y="312" width="240" height="46" rx="6" fill="#F8FAFC" stroke="#CBD5E1"/>
+    <text x="994" y="330" class="font box-title">Model 2: model_duration_pipeline</text>
+    <text x="994" y="347" class="font box-code">n_estimators=100, random_state=42</text>
+  </g>
+
+  <!-- Step 5: Export -->
+  <g filter="url(#shadow)">
+    <rect x="1276" y="176" width="260" height="196" rx="10" fill="#FFFFFF" stroke="#059669" stroke-width="1.8"/>
+    <rect x="1292" y="188" width="96" height="18" rx="9" fill="#D1FAE5"/>
+    <text x="1340" y="200" text-anchor="middle" class="font badge" fill="#065F46">5. ARTEFAK .PKL</text>
+    <text x="1292" y="222" class="font box-title">Ekspor via joblib.dump()</text>
+    <text x="1292" y="246" class="font box-text">Disimpan ke folder:</text>
+    <text x="1292" y="264" class="font box-code">python_backend/saved_models/</text>
+    <text x="1292" y="288" class="font box-code">• model_cost.pkl</text>
+    <text x="1292" y="306" class="font box-code">• model_duration.pkl</text>
+    <text x="1292" y="334" class="font box-text">Dimuat otomatis saat server</text>
+    <text x="1292" y="351" class="font box-text">Flask (app.py) dijalankan.</text>
+  </g>
+
+  <!-- Training Arrows -->
+  <line x1="328" y1="274" x2="360" y2="274" stroke="#6D28D9" stroke-width="2" marker-end="url(#arrow-purple)"/>
+  <line x1="628" y1="274" x2="660" y2="274" stroke="#6D28D9" stroke-width="2" marker-end="url(#arrow-purple)"/>
+  <line x1="932" y1="274" x2="964" y2="274" stroke="#6D28D9" stroke-width="2" marker-end="url(#arrow-purple)"/>
+  <line x1="1240" y1="274" x2="1272" y2="274" stroke="#059669" stroke-width="2" marker-end="url(#arrow-green)"/>
+
+  <!-- ==================== SECTION B: ONLINE FLASK API PATH ==================== -->
+  <rect x="40" y="424" width="748" height="636" rx="12" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.5"/>
+  <path d="M 52 424 H 776 A 12 12 0 0 1 788 436 V 472 H 40 V 436 A 12 12 0 0 1 52 424 Z" fill="#1D4ED8"/>
+  <text x="64" y="453" class="font sec-title">B. INFERENSI ONLINE — BookingKonfirmasiScreen → Flask REST API</text>
+
+  <!-- B1: Client Request -->
+  <g filter="url(#shadow)">
+    <rect x="64" y="492" width="700" height="96" rx="10" fill="#FFFFFF" stroke="#3B82F6" stroke-width="1.5"/>
+    <text x="82" y="514" class="font box-title">1. Pemicu di Layar Konfirmasi Booking (BookingKonfirmasiScreen._fetchMlPrediction)</text>
+    <text x="82" y="534" class="font box-text">• Aktif untuk 7 layanan Servis Rutin yang memiliki estimationCategory (3 layanan Performa &amp; Diesel lewati AI)</text>
+    <text x="82" y="551" class="font box-code">predictViaApi(carBrand, carModel, carYear, serviceType, mileage, componentCount: 5)</text>
+    <text x="82" y="572" class="font box-text">• Langkah pertama: cek CacheService.instance.get(cacheKey). Jika ada → kembalikan instan tanpa HTTP.</text>
+  </g>
+
+  <!-- B2: Security & HTTP Client -->
+  <g filter="url(#shadow)">
+    <rect x="64" y="616" width="332" height="128" rx="10" fill="#FFFFFF" stroke="#3B82F6" stroke-width="1.5"/>
+    <text x="82" y="638" class="font box-title">2. Validasi URI &amp; Retry HTTP</text>
+    <text x="82" y="658" class="font box-text">• URL dari --dart-define=ML_API_URL</text>
+    <text x="82" y="675" class="font box-code">  default debug: 10.0.2.2:5000/predict</text>
+    <text x="82" y="693" class="font box-text">• Release wajib HTTPS; HTTP hanya</text>
+    <text x="82" y="709" class="font box-text">  diizinkan utk host lokal/LAN di debug</text>
+    <text x="82" y="728" class="font box-code">Timeout 1500ms • Retry 1x (500ms)</text>
+  </g>
+
+  <!-- B3: Flask Server -->
+  <g filter="url(#shadow)">
+    <rect x="424" y="616" width="340" height="128" rx="10" fill="#FFFFFF" stroke="#059669" stroke-width="1.8"/>
+    <rect x="682" y="624" width="68" height="18" rx="9" fill="#D1FAE5"/>
+    <text x="716" y="636" text-anchor="middle" class="font badge" fill="#065F46">PORT 5000</text>
+    <text x="442" y="638" class="font box-title">3. Server Flask (app.py)</text>
+    <text x="442" y="658" class="font box-code">GET /health  |  POST /predict</text>
+    <text x="442" y="677" class="font box-text">• Prediksi via model_cost &amp; model_duration</text>
+    <text x="442" y="694" class="font box-text">• Jika .pkl tidak ada: rumus darurat</text>
+    <text x="442" y="711" class="font box-text">• Bulatkan biaya kelipatan Rp 5.000</text>
+    <text x="442" y="728" class="font box-text">• Buat teks rekomendasi berbasis rule</text>
+  </g>
+
+  <!-- B4: Result & Important Note -->
+  <g filter="url(#shadow)">
+    <rect x="64" y="776" width="700" height="132" rx="10" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5"/>
+    <text x="82" y="798" class="font box-title">4. Hasil Prediksi Remote &amp; Penyimpanan Booking</text>
+    <text x="82" y="818" class="font box-code">MlApiPredictionResult(estimatedCost, estimatedDuration, recommendation, isFromRemoteApi: true)</text>
+    <text x="82" y="838" class="font box-text">• Disimpan ke CacheService dengan TTL 10 menit.</text>
+    <text x="82" y="856" class="font box-text">• UI Konfirmasi menampilkan Perkiraan Waktu (jam) &amp; Rekomendasi AI di bawah harga katalog.</text>
+    <rect x="82" y="868" width="664" height="28" rx="6" fill="#FEF2F2" stroke="#FECACA"/>
+    <text x="94" y="886" class="font box-text" fill="#991B1B"><tspan font-weight="700">Penting (firestore.rules):</tspan> Saat booking dikirim, field estimatedCost wajib = service.basePrice (katalog).</text>
+  </g>
+
+  <!-- B5: Failure Trigger Banner -->
+  <rect x="64" y="936" width="700" height="100" rx="10" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.8" stroke-dasharray="6,4"/>
+  <text x="82" y="960" class="font box-title" fill="#92400E">Kondisi Fallback Otomatis → Pindah ke Mesin Lokal (Panel C)</text>
+  <text x="82" y="980" class="font box-text">Jika salah satu terjadi: (1) URL API kosong/tidak valid di release build, (2) Server Flask offline / timeout &gt; 1.5 dtk</text>
+  <text x="82" y="998" class="font box-text">setelah 1x retry, atau (3) HTTP status != 200 → RandomForestService memanggil _predictLocally() tanpa error ke user.</text>
+  <text x="82" y="1020" class="font box-code">isFromRemoteApi = false • Cache TTL 2 menit (lebih singkat agar cepat coba API lagi)</text>
+
+  <!-- Arrows Section B -->
+  <line x1="230" y1="588" x2="230" y2="612" stroke="#2563EB" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <line x1="396" y1="680" x2="420" y2="680" stroke="#2563EB" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <line x1="594" y1="744" x2="594" y2="772" stroke="#059669" stroke-width="2" marker-end="url(#arrow-green)"/>
+  <path d="M 230 744 V 932" fill="none" stroke="#D97706" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrow-amber)"/>
+  <text x="238" y="766" class="font edge-label" fill="#B45309">Gagal / Offline</text>
+
+  <!-- Dashed arrow from Export .pkl to Flask Server -->
+  <path d="M 1406 372 V 408 H 594 V 612" fill="none" stroke="#059669" stroke-width="1.8" stroke-dasharray="6,4" marker-end="url(#arrow-green)"/>
+  <text x="1000" y="404" text-anchor="middle" class="font edge-label" fill="#065F46">joblib.load('saved_models/model_cost.pkl' &amp; 'model_duration.pkl')</text>
+
+  <!-- ==================== SECTION C: ON-DEVICE FALLBACK & CALCULATOR ==================== -->
+  <rect x="812" y="424" width="748" height="636" rx="12" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1.5"/>
+  <path d="M 824 424 H 1548 A 12 12 0 0 1 1560 436 V 472 H 812 V 436 A 12 12 0 0 1 824 424 Z" fill="#D97706"/>
+  <text x="836" y="453" class="font sec-title">C. MESIN ON-DEVICE — 15 Decision Trees (Fallback &amp; Kalkulator /estimasi)</text>
+
+  <!-- C1: Two entry points -->
+  <g filter="url(#shadow)">
+    <rect x="836" y="492" width="336" height="96" rx="10" fill="#FFFFFF" stroke="#D97706" stroke-width="1.5"/>
+    <text x="854" y="514" class="font box-title">Pemicu 1: Kalkulator /estimasi</text>
+    <text x="854" y="534" class="font box-text">• EstimasiBiayaScreen (pelanggan)</text>
+    <text x="854" y="551" class="font box-text">• Langsung memanggil predictCost(input)</text>
+    <text x="854" y="570" class="font box-code">Real-time lokal tanpa jaringan</text>
+  </g>
+  <g filter="url(#shadow)">
+    <rect x="1200" y="492" width="336" height="96" rx="10" fill="#FFFFFF" stroke="#D97706" stroke-width="1.5" stroke-dasharray="5,3"/>
+    <text x="1218" y="514" class="font box-title">Pemicu 2: Fallback Booking API</text>
+    <text x="1218" y="534" class="font box-text">• Dipanggil oleh _predictLocally()</text>
+    <text x="1218" y="551" class="font box-text">• Mapping vehicleType='MPV' &amp; flags</text>
+    <text x="1218" y="570" class="font box-code">componentCount 1..4 → 4 flag part</text>
+  </g>
+
+  <!-- C2: Feature Encoding -->
+  <g filter="url(#shadow)">
+    <rect x="836" y="616" width="700" height="106" rx="10" fill="#FFFFFF" stroke="#D97706" stroke-width="1.5"/>
+    <text x="854" y="638" class="font box-title">1. Encoding 8 Fitur Numerik (_encodeFeatures)</text>
+    <text x="854" y="658" class="font box-code">[0] categoryIndex: Servis Rutin(0), Tune Up(1), AC(2), Ban(3), Kaki-kaki(4), Overhaul(5)</text>
+    <text x="854" y="676" class="font box-code">[1] vehicleTypeIndex: MPV(0), SUV(1), Sedan(2), Hatchback(3), City Car(4)</text>
+    <text x="854" y="694" class="font box-code">[2] ageYears: (tahunSaatIni - year).clamp(0, 30)   |   [3] kilometer</text>
+    <text x="854" y="712" class="font box-code">[4..7] Flags (0/1): replaceEngineOil, replaceFilter, replaceBrakePad, replaceSparkPlugs</text>
+  </g>
+
+  <!-- C3: 15 Trees Ensemble -->
+  <g filter="url(#shadow)">
+    <rect x="836" y="748" width="700" height="132" rx="10" fill="#FFFFFF" stroke="#D97706" stroke-width="1.5"/>
+    <text x="854" y="770" class="font box-title">2. Evaluasi 15 Decision Trees + Komponen Biaya Bengkel (predictCost)</text>
+    <text x="854" y="790" class="font box-text">• Jalankan 15 pohon keputusan tertanam (_trees) → hitung rata-rata (forestAverage).</text>
+    <text x="854" y="808" class="font box-text">• Kalikan penyesuaian ukuran mobil: City Car (0.90x), Hatchback (0.95x), MPV (1.00x), Sedan (1.05x), SUV (1.12x).</text>
+    <text x="854" y="826" class="font box-text">• Tambah Jasa (50–800rb; 30–300 mnt) + Part (Oli 180rb, Filter 65rb, Rem 220rb, Busi 120rb).</text>
+    <rect x="854" y="840" width="664" height="28" rx="6" fill="#FEF3C7"/>
+    <text x="868" y="858" class="font box-code" fill="#92400E">finalEstimate = round((forestAverage * vehicleAdj + laborCost + sparepartCost) / 5000) * 5000</text>
+  </g>
+
+  <!-- C4: Output -->
+  <g filter="url(#shadow)">
+    <rect x="836" y="906" width="700" height="130" rx="10" fill="#FFFFFF" stroke="#059669" stroke-width="1.8"/>
+    <text x="854" y="928" class="font box-title" fill="#065F46">3. Output ServiceEstimationResult &amp; Evaluasi Model Lokal</text>
+    <text x="854" y="948" class="font box-code">estimatedCost | minCost (-10%) | maxCost (+10%) | laborCost | sparepartCost | durationMinutes</text>
+    <text x="854" y="968" class="font box-text">• Jika dipanggil dari /estimasi: tampilkan rincian jasa, sparepart, rentang ±10%, dan metrik R² jika dievaluasi.</text>
+    <text x="854" y="986" class="font box-text">• Jika dipanggil sebagai fallback Booking: konversi durasi ke jam + rekomendasi standar filter udara &amp; komponen.</text>
+    <text x="854" y="1008" class="font box-code">RandomForestService.evaluateModel(samples) → hitung MAPE, R², RMSE pada data evaluasi</text>
+  </g>
+
+  <!-- Arrows Section C -->
+  <line x1="1004" y1="588" x2="1004" y2="612" stroke="#D97706" stroke-width="2" marker-end="url(#arrow-amber)"/>
+  <line x1="1368" y1="588" x2="1368" y2="612" stroke="#D97706" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrow-amber)"/>
+  <line x1="1186" y1="722" x2="1186" y2="744" stroke="#D97706" stroke-width="2" marker-end="url(#arrow-amber)"/>
+  <line x1="1186" y1="880" x2="1186" y2="902" stroke="#059669" stroke-width="2" marker-end="url(#arrow-green)"/>
+
+  <!-- Cross-panel fallback arrow B5 -> C1 Pemicu 2 -->
+  <path d="M 764 986 H 800 V 540 H 1196" fill="none" stroke="#D97706" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#arrow-amber)"/>
+
+  <!-- Footer Summary -->
+  <rect x="40" y="1084" width="1520" height="72" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="64" y="1108" class="font box-title">RINGKASAN PERBEDAAN DUA MESIN PREDIKSI DI 201 AUTO GARAGE:</text>
+  <text x="64" y="1129" class="font box-text">• <tspan font-weight="700">Online Flask API (train_model.py + app.py):</tspan> 100 trees scikit-learn (biaya &amp; durasi terpisah) berbasis dataset_bengkel.csv; dipakai saat Konfirmasi Booking.</text>
+  <text x="64" y="1146" class="font box-text">• <tspan font-weight="700">On-Device Flutter (RandomForestService):</tspan> 15 trees tertanam + rumus jasa/sparepart; selalu aktif untuk Kalkulator /estimasi dan otomatis menjadi fallback offline.</text>
+</svg>

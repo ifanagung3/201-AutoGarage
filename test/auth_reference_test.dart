@@ -67,13 +67,19 @@ void main() {
       final router = GoRouter(initialLocation: '/splash', routes: [
         GoRoute(path: '/splash', builder: (_, __) => const SplashScreen()),
         GoRoute(
-            path: '/onboarding', builder: (_, __) => const OnboardingScreen()),
-        GoRoute(path: '/sign-in', builder: (_, __) => const SignInScreen()),
+            path: '/onboarding',
+            name: 'onboarding',
+            builder: (_, __) => const OnboardingScreen()),
+        GoRoute(
+            path: '/sign-in',
+            name: 'signIn',
+            builder: (_, __) => const SignInScreen()),
         GoRoute(
             path: '/sign-up',
             builder: (_, __) => const Scaffold(body: Text('Register target'))),
         GoRoute(
             path: '/forgot-password',
+            name: 'forgotPassword',
             builder: (_, __) => const Scaffold(body: Text('Reset target'))),
       ]);
       addTearDown(router.dispose);
