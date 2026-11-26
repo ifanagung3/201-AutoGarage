@@ -8,7 +8,6 @@ import '../../screens/auth/onboarding_screen.dart';
 import '../../screens/auth/sign_in_screen.dart';
 import '../../screens/auth/sign_up_screen.dart';
 import '../../screens/auth/verify_email_screen.dart';
-import '../../screens/auth/otp_screen.dart';
 import '../../screens/auth/forgot_password_screen.dart';
 import '../../screens/auth/complete_profile_screen.dart';
 import '../../screens/auth/admin_login_screen.dart';
@@ -55,7 +54,6 @@ const _unverifiedAllowedPaths = {
   '/sign-in',
   '/sign-up',
   '/verify-email',
-  '/otp',
   '/forgot-password',
   '/admin-login',
   '/privasi',
@@ -132,7 +130,6 @@ final appRouter = GoRouter(
         path: '/verify-email',
         name: 'verifyEmail',
         builder: (c, s) => const VerifyEmailScreen()),
-    GoRoute(path: '/otp', name: 'otp', builder: (c, s) => const OtpScreen()),
     GoRoute(
       path: '/forgot-password',
       name: 'forgotPassword',

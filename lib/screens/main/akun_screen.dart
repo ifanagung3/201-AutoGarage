@@ -9,12 +9,7 @@ class AkunScreen extends StatelessWidget {
   const AkunScreen({super.key});
 
   Future<void> _signOut(BuildContext context) async {
-    // Sign out both Firebase Auth AND Google Sign-In so the account
-    // picker appears on the next Google login instead of auto-signing in.
-    await Future.wait([
-      FirebaseBackend.auth.signOut(),
-      AuthService.instance.signOutGoogle(),
-    ]);
+    await AuthService.instance.signOut();
     if (context.mounted) context.goNamed('signIn');
   }
 
