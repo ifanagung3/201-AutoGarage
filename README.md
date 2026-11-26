@@ -9,7 +9,7 @@
 
 ## 📑 **DOKUMEN LAPORAN (MODUL 5):**
 
-- 📖 **[Laporan Lengkap Modul 5 (Markdown)](DOCS/LAPORAN_MODUL_5.md)**
+- 📖 **Laporan Modul 5, audit, diagram, dan script PPT** disimpan di luar repo (folder *Document Projek 201*).
 - 🎨 **[Desain UI/UX Figma](https://www.figma.com/file/201-AutoGarage-UI-Design)**
 
 ---
@@ -103,8 +103,3 @@ mengubah data Firebase produksi. Emulator Firestore memerlukan Java.
 
 **© 2026 201 Auto Garage - Mobile Servis Kendaraan**
 
-
-## Pengembangan lokal
-
-Panduan setup dan pengujian lokal tersedia di
-[DOCS/SETUP_LOCAL.md](DOCS/SETUP_LOCAL.md).
