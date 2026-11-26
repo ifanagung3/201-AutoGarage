@@ -35,6 +35,7 @@ import '../../screens/akun/alamat_saya_screen.dart';
 import '../../screens/akun/promo_screen.dart';
 import '../../screens/akun/bantuan_screen.dart';
 import '../../screens/akun/tentang_screen.dart';
+import '../../screens/akun/kebijakan_privasi_screen.dart';
 import '../../screens/akun/pengaturan_screen.dart';
 import '../../screens/admin/admin_shell.dart';
 import '../../screens/admin/admin_dashboard_screen.dart';
@@ -57,6 +58,7 @@ const _unverifiedAllowedPaths = {
   '/otp',
   '/forgot-password',
   '/admin-login',
+  '/privasi',
 };
 
 final appRouter = GoRouter(
@@ -248,6 +250,10 @@ final appRouter = GoRouter(
         path: '/akun/tentang',
         name: 'about',
         builder: (c, s) => const TentangScreen()),
+    GoRoute(
+        path: '/privasi',
+        name: 'privacyPolicy',
+        builder: (c, s) => const KebijakanPrivasiScreen()),
     GoRoute(
       path: '/akun/pengaturan',
       name: 'settings',
