@@ -2,8 +2,8 @@ import '../../core/config/firebase_backend.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:google_sign_in/google_sign_in.dart';
 import '../../core/theme/app_colors.dart';
+import '../../services/auth_service.dart';
 
 class AkunScreen extends StatelessWidget {
   const AkunScreen({super.key});
@@ -13,7 +13,7 @@ class AkunScreen extends StatelessWidget {
     // picker appears on the next Google login instead of auto-signing in.
     await Future.wait([
       FirebaseBackend.auth.signOut(),
-      if (!FirebaseBackend.useEmulators) GoogleSignIn().signOut(),
+      AuthService.instance.signOutGoogle(),
     ]);
     if (context.mounted) context.goNamed('signIn');
   }

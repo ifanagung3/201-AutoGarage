@@ -89,19 +89,43 @@ class AuthService {
     }
   }
 
+  static Future<void>? _googleInit;
+
+  /// google_sign_in 7 must be initialized exactly once before use. On Android
+  /// the server client ID is read from google-services.json.
+  Future<void> _ensureGoogleSignIn() {
+    return _googleInit ??=
+        GoogleSignIn.instance.initialize().catchError((Object error) {
+      _googleInit = null;
+      throw error;
+    });
+  }
+
+  /// Clears the Google session so the account picker shows on next login.
+  Future<void> signOutGoogle() async {
+    if (FirebaseBackend.useEmulators) return;
+    await _ensureGoogleSignIn();
+    await GoogleSignIn.instance.signOut();
+  }
+
   /// Sign In with Google
   Future<UserCredential?> signInWithGoogle() async {
     if (FirebaseBackend.useEmulators) {
       throw StateError('Untuk pengujian lokal, gunakan email dan password.');
     }
-    final GoogleSignInAccount? googleUser = await GoogleSignIn().signIn();
-    if (googleUser == null) return null;
+    await _ensureGoogleSignIn();
+    final GoogleSignInAccount googleUser;
+    try {
+      googleUser = await GoogleSignIn.instance.authenticate();
+    } on GoogleSignInException catch (error) {
+      if (error.code == GoogleSignInExceptionCode.canceled) return null;
+      rethrow;
+    }
 
-    final GoogleSignInAuthentication googleAuth =
-        await googleUser.authentication;
+    // Firebase only needs the ID token; v7 no longer returns an access token
+    // from authentication.
     final credential = GoogleAuthProvider.credential(
-      accessToken: googleAuth.accessToken,
-      idToken: googleAuth.idToken,
+      idToken: googleUser.authentication.idToken,
     );
 
     final userCredential = await _auth.signInWithCredential(credential);
@@ -193,7 +217,7 @@ class AuthService {
 
   /// Sign Out
   Future<void> signOut() async {
-    if (!FirebaseBackend.useEmulators) await GoogleSignIn().signOut();
+    await signOutGoogle();
     await _auth.signOut();
   }
 
@@ -231,7 +255,7 @@ class AuthService {
     batch.delete(userRef);
     await batch.commit();
     await user.delete();
-    if (!FirebaseBackend.useEmulators) await GoogleSignIn().signOut();
+    await signOutGoogle();
   }
 
   Future<void> createUserDocument(
