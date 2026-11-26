@@ -22,6 +22,14 @@
           }
         },
         {
+          "client_id": "118081248695-m6lafntlb0bhdkh4pk1vb7g1mcddl9bc.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.autogarage.auto_garage_201",
+            "certificate_hash": "65fb09e84f35534cdfa5a29930dde83b65e575e5"
+          }
+        },
+        {
           "client_id": "118081248695-2b0npcr1relgnqqqqnf7kina7pfunt13.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -37,6 +45,13 @@
             {
               "client_id": "118081248695-2b0npcr1relgnqqqqnf7kina7pfunt13.apps.googleusercontent.com",
               "client_type": 3
+            },
+            {
+              "client_id": "118081248695-4ttamd68bk6acgjtg1malp1h25cpbn8f.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.autogarage.autogarage201"
+              }
             }
           ]
         }
