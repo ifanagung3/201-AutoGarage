@@ -90,14 +90,14 @@ kosong atau bukan HTTPS, aplikasi memakai estimator lokal di perangkat.
 flutter test
 ```
 
-### 3. Uji Aturan Firestore secara Lokal:
+### 3. Uji Aturan Firestore (Security Rules):
 ```bash
 npm install --prefix firestore_test
-npx firebase-tools emulators:exec --only firestore --project demo-auto-garage --config firebase.json "npm --prefix firestore_test test"
+npx firebase-tools emulators:exec --only firestore --project demo-autogarage "npm --prefix firestore_test test"
 ```
 
-Pengujian menggunakan project demo dan emulator lokal; perintah ini tidak
-mengubah data Firebase produksi. Emulator Firestore memerlukan Java.
+Rules diuji di emulator Firestore (port 8085) dengan project demo, jadi data
+Firebase produksi tidak tersentuh. Emulator memerlukan Java 21+.
 
 ---
 
