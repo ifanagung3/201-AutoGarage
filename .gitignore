@@ -58,3 +58,6 @@ app.*.map.json
 
 # Local Firebase iOS configuration
 /ios/Runner/GoogleService-Info.plist
+
+# Firebase deploy cache
+.firebase/
