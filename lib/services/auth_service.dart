@@ -72,16 +72,12 @@ class AuthService {
 
   /// Clears the Google session so the account picker shows on next login.
   Future<void> signOutGoogle() async {
-    if (FirebaseBackend.useEmulators) return;
     await _ensureGoogleSignIn();
     await GoogleSignIn.instance.signOut();
   }
 
   /// Sign In with Google
   Future<UserCredential?> signInWithGoogle() async {
-    if (FirebaseBackend.useEmulators) {
-      throw StateError('Untuk pengujian lokal, gunakan email dan password.');
-    }
     await _ensureGoogleSignIn();
     final GoogleSignInAccount googleUser;
     try {

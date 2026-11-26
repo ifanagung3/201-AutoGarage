@@ -111,12 +111,7 @@ class AutoGarageApp extends StatelessWidget {
               );
         return AnnotatedRegion<SystemUiOverlayStyle>(
           value: systemUiStyle,
-          child: FirebaseBackend.useEmulators
-              ? Banner(
-                  message: 'LOKAL',
-                  location: BannerLocation.topEnd,
-                  child: child ?? const SizedBox.shrink())
-              : child ?? const SizedBox.shrink(),
+          child: child ?? const SizedBox.shrink(),
         );
       },
       routerConfig: appRouter,
