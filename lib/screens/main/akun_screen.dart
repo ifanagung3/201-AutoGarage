@@ -171,6 +171,12 @@ class AkunScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 10),
                   _MenuCard(
+                    icon: Icons.privacy_tip_outlined,
+                    title: 'Kebijakan Privasi',
+                    onTap: () => context.goNamed('privacyPolicy'),
+                  ),
+                  const SizedBox(height: 10),
+                  _MenuCard(
                     icon: Icons.settings_outlined,
                     title: 'Pengaturan',
                     onTap: () => context.goNamed('settings'),
