@@ -1,18 +1,13 @@
-import 'dart:convert';
-import 'dart:math';
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../core/config/firebase_backend.dart';
 import '../core/models/user_model.dart' as auth_models;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
-import 'package:http/http.dart' as http;
 import 'user_profile_service.dart';
 
 class AuthService {
   static final AuthService instance = AuthService._internal();
-  static String? _storedOtp;
 
   AuthService._internal();
 
@@ -161,44 +156,6 @@ class AuthService {
     // email_verified == true on subsequent queries and listeners.
     await refreshed.getIdToken(true);
     return true;
-  }
-
-  String generateOtpCode() {
-    final code = (Random.secure().nextInt(900000) + 100000).toString();
-    _storedOtp = code;
-    return code;
-  }
-
-  String get currentOtpCode => _storedOtp ?? '123456';
-
-  bool verifyEnteredOtp(String code) =>
-      _storedOtp != null && code.trim() == _storedOtp;
-
-  Future<void> sendOtpEmail(String email, String otpCode) async {
-    if (FirebaseBackend.useEmulators) {
-      throw StateError('Pengiriman OTP email tidak tersedia pada emulator.');
-    }
-
-    final response = await http.post(
-      Uri.parse('https://api.emailjs.com/api/v1.0/email/send'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({
-        'service_id': 'service_3dhl0v8',
-        'template_id': 'template_5lr9zeg',
-        'user_id': 'Rds4R-SZwfCIpevp-',
-        'template_params': {
-          'email': email.trim(),
-          'passcode': otpCode,
-          'time': '15',
-        },
-      }),
-    );
-    if (response.statusCode != 200) {
-      throw StateError(
-        'Gagal mengirim email OTP via EmailJS: ${response.statusCode}',
-      );
-    }
-    debugPrint('Email OTP berhasil dikirim ke $email via EmailJS!');
   }
 
   /// Update Complete Profile
