@@ -1,6 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../core/config/firebase_backend.dart';
-import '../core/models/user_model.dart' as auth_models;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -14,9 +13,7 @@ class AuthService {
   final FirebaseAuth _auth = FirebaseBackend.auth;
   final FirebaseFirestore _db = FirebaseBackend.firestore;
 
-  Stream<User?> get authStateChanges => _auth.authStateChanges();
   User? get currentUser => _auth.currentUser;
-  String? get currentUid => _auth.currentUser?.uid;
 
   /// Sign In with Email & Password
   Future<UserCredential> signInWithEmail(String email, String password) async {
@@ -34,13 +31,6 @@ class AuthService {
     return credential;
   }
 
-  Future<UserCredential> signInWithEmailPassword(
-    String email,
-    String password,
-  ) {
-    return signInWithEmail(email, password);
-  }
-
   /// Sign Up with Email & Password
   Future<UserCredential> signUpWithEmail({
     required String name,
@@ -56,22 +46,6 @@ class AuthService {
     await UserProfileService.ensure(credential.user!, name: name.trim());
     await _sendVerificationBestEffort(credential.user);
 
-    return credential;
-  }
-
-  Future<UserCredential> signUpWithEmailPassword(
-    String email,
-    String password,
-  ) async {
-    final credential = await _auth.createUserWithEmailAndPassword(
-      email: email.trim(),
-      password: password,
-    );
-    final user = credential.user;
-    if (user != null) {
-      await UserProfileService.ensure(user);
-      await _sendVerificationBestEffort(user);
-    }
     return credential;
   }
 
@@ -132,13 +106,6 @@ class AuthService {
     return userCredential;
   }
 
-  /// Reset Password
-  Future<void> sendPasswordReset(String email) async {
-    await _auth.sendPasswordResetEmail(email: email.trim());
-  }
-
-  Future<void> sendPasswordResetEmail(String email) => sendPasswordReset(email);
-
   Future<void> sendEmailVerification() async {
     final user = _auth.currentUser;
     if (user != null && !user.emailVerified) {
@@ -156,20 +123,6 @@ class AuthService {
     // email_verified == true on subsequent queries and listeners.
     await refreshed.getIdToken(true);
     return true;
-  }
-
-  /// Update Complete Profile
-  Future<void> updateProfile(
-      {required String phone, required String address}) async {
-    final uid = currentUid;
-    if (uid != null) {
-      await UserProfileService.ensure(_auth.currentUser!);
-      await _db.collection('users').doc(uid).update({
-        'phone': phone.trim(),
-        'address': address.trim(),
-        'profileCompleted': true,
-      });
-    }
   }
 
   /// Sign Out
@@ -199,8 +152,10 @@ class AuthService {
       }
     }
     for (final collection in ['vehicles', 'notifications']) {
-      final docs =
-          await _db.collection(collection).where('userId', isEqualTo: uid).get();
+      final docs = await _db
+          .collection(collection)
+          .where('userId', isEqualTo: uid)
+          .get();
       for (final doc in docs.docs) {
         batch.delete(doc.reference);
       }
@@ -213,42 +168,5 @@ class AuthService {
     await batch.commit();
     await user.delete();
     await signOutGoogle();
-  }
-
-  Future<void> createUserDocument(
-    String uid,
-    String email,
-    String name,
-  ) async {
-    final ref = _db.collection('users').doc(uid);
-    await _db.runTransaction((transaction) async {
-      final existing = await transaction.get(ref);
-      if (existing.exists) return;
-      transaction.set(ref, {
-        'uid': uid,
-        'email': email,
-        'name': name,
-        'role': 'user',
-        'createdAt': FieldValue.serverTimestamp(),
-      });
-    });
-  }
-
-  Future<String> getUserRole(String uid) async {
-    final ref = _db.collection('users').doc(uid);
-    final doc = await ref.get();
-    if (doc.exists) return doc.data()?['role'] as String? ?? 'user';
-
-    final user = _auth.currentUser;
-    if (user?.uid == uid) {
-      await UserProfileService.ensure(user!);
-    }
-    return 'user';
-  }
-
-  Future<auth_models.UserModel?> getUserModel(String uid) async {
-    final doc = await _db.collection('users').doc(uid).get();
-    final data = doc.data();
-    return data == null ? null : auth_models.UserModel.fromMap(uid, data);
   }
 }
