@@ -1,6 +1,10 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'app_colors.dart';
+import 'app_motion.dart';
+import 'app_radius.dart';
+import 'app_typography.dart';
 
 class AppTheme {
   static const Color primaryColor = AppColors.accentRed;
@@ -13,6 +17,17 @@ class AppTheme {
     const outline = AppColors.outline;
     return ThemeData(
       useMaterial3: true,
+      visualDensity: VisualDensity.adaptivePlatformDensity,
+      cupertinoOverrideTheme: const CupertinoThemeData(
+        primaryColor: primaryColor,
+      ),
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: AppPageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+        },
+      ),
       colorScheme: ColorScheme.fromSeed(
         seedColor: primaryColor,
         brightness: Brightness.light,
@@ -31,7 +46,6 @@ class AppTheme {
         backgroundColor: surfaceColor,
         foregroundColor: textPrimary,
         elevation: 0,
-        centerTitle: false,
         iconTheme: const IconThemeData(color: textPrimary),
         titleTextStyle: GoogleFonts.poppins(
           fontSize: 18,
@@ -44,12 +58,12 @@ class AppTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: primaryColor,
           foregroundColor: Colors.white,
-          disabledBackgroundColor: const Color(0xFFE5E7EB),
-          disabledForegroundColor: const Color(0xFF9CA3AF),
+          disabledBackgroundColor: AppColors.outline,
+          disabledForegroundColor: AppColors.textSubtle,
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: AppRadius.mdAll,
           ),
           textStyle: GoogleFonts.poppins(
             fontSize: 15,
@@ -62,8 +76,7 @@ class AppTheme {
           backgroundColor: primaryColor,
           foregroundColor: Colors.white,
           padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
@@ -73,8 +86,7 @@ class AppTheme {
         style: OutlinedButton.styleFrom(
           foregroundColor: textPrimary,
           side: const BorderSide(color: outline),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
         ),
       ),
@@ -82,15 +94,15 @@ class AppTheme {
         filled: true,
         fillColor: AppColors.inputBg,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: AppRadius.mdAll,
           borderSide: const BorderSide(color: outline),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: AppRadius.mdAll,
           borderSide: const BorderSide(color: outline),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: AppRadius.mdAll,
           borderSide: const BorderSide(color: primaryColor, width: 1.5),
         ),
         labelStyle: const TextStyle(color: textSecondary),
@@ -104,14 +116,14 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         margin: const EdgeInsets.symmetric(vertical: 6),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: AppRadius.lgAll,
           side: const BorderSide(color: outline),
         ),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: surfaceColor,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(borderRadius: AppRadius.xlAll),
       ),
       bottomSheetTheme: const BottomSheetThemeData(
         backgroundColor: surfaceColor,
@@ -119,10 +131,10 @@ class AppTheme {
         showDragHandle: true,
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: const Color(0xFF22252B),
+        backgroundColor: AppColors.snackBar,
         contentTextStyle: const TextStyle(color: Colors.white),
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: surfaceColor,
@@ -143,6 +155,7 @@ class AppTheme {
             )),
       ),
       dividerTheme: const DividerThemeData(color: outline, thickness: 1),
+      extensions: [AppTypography.poppins],
     );
   }
 }

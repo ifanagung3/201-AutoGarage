@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_typography.dart';
+import '../../core/theme/app_haptics.dart';
 
 class AdminShell extends StatefulWidget {
   final Widget child;
@@ -30,66 +32,96 @@ class _AdminShellState extends State<AdminShell> {
       context: context,
       backgroundColor: AppColors.darkNavy,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
       ),
-      builder: (ctx) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Fitur Admin Lainnya',
-              style: GoogleFonts.poppins(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-              ),
-            ),
-            const SizedBox(height: 16),
-            ListTile(
-              leading: Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFF3B45).withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(12),
+      builder: (ctx) => SafeArea(
+        top: false,
+        // Bisa di-scroll: di HP landscape tinggi sheet terbatas.
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Fitur Admin Lainnya',
+                style: context.text.title.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
                 ),
-                child: const Icon(Icons.attach_money, color: Color(0xFFFF3B45)),
               ),
-              title: Text('Input Estimasi Biaya',
-                  style: GoogleFonts.poppins(
-                      color: Colors.white, fontWeight: FontWeight.w600)),
-              subtitle: Text('Kelola dan sesuaikan estimasi biaya servis',
-                  style: GoogleFonts.poppins(
-                      color: Colors.grey[400], fontSize: 12)),
-              onTap: () {
-                Navigator.pop(ctx);
-                context.go('/admin/estimasi');
-              },
-            ),
-            const SizedBox(height: 8),
-            ListTile(
-              leading: Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEC4899).withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(12),
+              const SizedBox(height: 16),
+              ListTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppColors.info.withValues(alpha: 0.15),
+                    borderRadius: AppRadius.mdAll,
+                  ),
+                  child:
+                      const Icon(Icons.people_outline, color: AppColors.info),
                 ),
-                child: const Icon(Icons.local_offer, color: Color(0xFFEC4899)),
+                title: Text('Data Pelanggan',
+                    style: context.text.body.copyWith(
+                        color: Colors.white, fontWeight: FontWeight.w600)),
+                subtitle: Text('Lihat daftar dan riwayat pelanggan',
+                    style: context.text.small.copyWith(
+                      color: AppColors.textSubtle,
+                    )),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  context.goNamed('adminCustomers');
+                },
               ),
-              title: Text('Kelola Kode Promo',
-                  style: GoogleFonts.poppins(
-                      color: Colors.white, fontWeight: FontWeight.w600)),
-              subtitle: Text('Tambah dan atur diskon promo pelanggan',
-                  style: GoogleFonts.poppins(
-                      color: Colors.grey[400], fontSize: 12)),
-              onTap: () {
-                Navigator.pop(ctx);
-                context.go('/admin/promo');
-              },
-            ),
-            const SizedBox(height: 16),
-          ],
+              const SizedBox(height: 8),
+              ListTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withValues(alpha: 0.15),
+                    borderRadius: AppRadius.mdAll,
+                  ),
+                  child:
+                      const Icon(Icons.attach_money, color: AppColors.primary),
+                ),
+                title: Text('Input Estimasi Biaya',
+                    style: context.text.body.copyWith(
+                        color: Colors.white, fontWeight: FontWeight.w600)),
+                subtitle: Text('Kelola dan sesuaikan estimasi biaya servis',
+                    style: context.text.small.copyWith(
+                      color: AppColors.textSubtle,
+                    )),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  context.goNamed('adminEstimates');
+                },
+              ),
+              const SizedBox(height: 8),
+              ListTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppColors.categoryPink.withValues(alpha: 0.15),
+                    borderRadius: AppRadius.mdAll,
+                  ),
+                  child: const Icon(Icons.local_offer,
+                      color: AppColors.categoryPink),
+                ),
+                title: Text('Kelola Kode Promo',
+                    style: context.text.body.copyWith(
+                        color: Colors.white, fontWeight: FontWeight.w600)),
+                subtitle: Text('Tambah dan atur diskon promo pelanggan',
+                    style: context.text.small.copyWith(
+                      color: AppColors.textSubtle,
+                    )),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  context.goNamed('adminPromos');
+                },
+              ),
+              const SizedBox(height: 16),
+            ],
+          ),
         ),
       ),
     );
@@ -105,7 +137,7 @@ class _AdminShellState extends State<AdminShell> {
         if (didPop) return;
 
         if (currentIndex != 0) {
-          context.go('/admin');
+          context.goNamed('adminDashboard');
           return;
         }
 
@@ -117,9 +149,9 @@ class _AdminShellState extends State<AdminShell> {
             SnackBar(
               content: Text(
                 'Tekan sekali lagi untuk keluar dari Mode Admin',
-                style: GoogleFonts.poppins(color: Colors.white),
+                style: context.text.body.copyWith(color: Colors.white),
               ),
-              backgroundColor: const Color(0xFFFF3B45),
+              backgroundColor: AppColors.primary,
               duration: const Duration(seconds: 2),
             ),
           );
@@ -152,20 +184,17 @@ class _AdminShellState extends State<AdminShell> {
               indicatorColor: AppColors.accentRed.withValues(alpha: 0.18),
               labelTextStyle: WidgetStateProperty.resolveWith((states) {
                 if (states.contains(WidgetState.selected)) {
-                  return GoogleFonts.poppins(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.accentRed);
+                  return context.text.small.copyWith(
+                      fontWeight: FontWeight.bold, color: AppColors.accentRed);
                 }
-                return GoogleFonts.poppins(
-                    fontSize: 11, color: Colors.grey[400]);
+                return context.text.small.copyWith(color: AppColors.textSubtle);
               }),
               iconTheme: WidgetStateProperty.resolveWith((states) {
                 if (states.contains(WidgetState.selected)) {
                   return const IconThemeData(
                       color: AppColors.accentRed, size: 24);
                 }
-                return IconThemeData(color: Colors.grey[400], size: 22);
+                return IconThemeData(color: AppColors.textSubtle, size: 22);
               }),
             ),
             child: NavigationBar(
@@ -173,15 +202,16 @@ class _AdminShellState extends State<AdminShell> {
               backgroundColor: AppColors.darkNavy,
               selectedIndex: currentIndex > 3 ? 3 : currentIndex,
               onDestinationSelected: (index) {
+                if (index != currentIndex) AppHaptics.selection();
                 switch (index) {
                   case 0:
-                    context.go('/admin');
+                    context.goNamed('adminDashboard');
                     break;
                   case 1:
-                    context.go('/admin/booking');
+                    context.goNamed('adminBookings');
                     break;
                   case 2:
-                    context.go('/admin/servis');
+                    context.goNamed('adminServices');
                     break;
                   case 3:
                     _showMoreMenu(context);
@@ -208,7 +238,7 @@ class _AdminShellState extends State<AdminShell> {
                   icon: Icon(Icons.grid_view_rounded,
                       color: currentIndex > 2
                           ? AppColors.accentRed
-                          : Colors.grey[400]),
+                          : AppColors.textSubtle),
                   selectedIcon: const Icon(Icons.grid_view_rounded,
                       color: AppColors.accentRed),
                   label: 'Lainnya',

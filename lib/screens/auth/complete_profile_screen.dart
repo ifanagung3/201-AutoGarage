@@ -1,10 +1,14 @@
+import '../../core/config/firebase_backend.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../services/user_profile_service.dart';
 import 'auth_visuals.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_typography.dart';
+import '../../core/utils/friendly_error.dart';
+import 'package:flutter/services.dart';
+import '../../core/utils/input_rules.dart';
 
 class CompleteProfileScreen extends StatefulWidget {
   const CompleteProfileScreen({super.key});
@@ -22,7 +26,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
     if (context.canPop()) {
       context.pop();
     } else {
-      context.go('/home');
+      context.goNamed('registerVehicle');
     }
   }
 
@@ -37,10 +41,10 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
 
     setState(() => _isLoading = true);
     try {
-      final user = FirebaseAuth.instance.currentUser;
+      final user = FirebaseBackend.auth.currentUser;
       if (user != null) {
         await UserProfileService.ensure(user);
-        await FirebaseFirestore.instance
+        await FirebaseBackend.firestore
             .collection('users')
             .doc(user.uid)
             .update({
@@ -48,12 +52,15 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
           'address': _addressController.text.trim(),
           'profileCompleted': true,
         });
-        if (mounted) context.go('/home');
+        if (mounted) context.goNamed('registerVehicle');
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+          SnackBar(
+              content: Text(friendlyError(e,
+                  fallback: 'Profil belum tersimpan. Coba lagi.')),
+              backgroundColor: AppColors.danger),
         );
       }
     } finally {
@@ -64,16 +71,18 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      canPop: false,
+      // Ada halaman di bawah: biarkan sistem yang pop, agar swipe back iOS
+      // dan gesture back Android jalan. Tanpa itu, handler memakai fallback.
+      canPop: Navigator.canPop(context),
       onPopInvokedWithResult: (bool didPop, Object? result) {
         if (!didPop) {
           _handleBack();
         }
       },
       child: Scaffold(
-        backgroundColor: Color(0xFF0B0E13),
+        backgroundColor: AppColors.authBg,
         appBar: AppBar(
-          backgroundColor: Color(0xFF0B0E13),
+          backgroundColor: AppColors.authBg,
           elevation: 0,
           leading: IconButton(
             icon: const Icon(Icons.arrow_back, color: authInk),
@@ -94,8 +103,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                     Text(
                       'Your Profile',
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.poppins(
-                        fontSize: 24,
+                      style: context.text.headline.copyWith(
                         fontWeight: FontWeight.w700,
                         color: authInk,
                         letterSpacing: -0.7,
@@ -105,37 +113,38 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                     Text(
                       'Lengkapi profil Anda untuk melanjutkan',
                       textAlign: TextAlign.center,
-                      style:
-                          GoogleFonts.poppins(fontSize: 14, color: authMuted),
+                      style: context.text.body.copyWith(color: authMuted),
                     ),
                     const SizedBox(height: 36),
 
                     // Phone Number Input
                     TextField(
                       controller: _phoneController,
+                      inputFormatters: [
+                        LengthLimitingTextInputFormatter(InputLimits.phone)
+                      ],
                       keyboardType: TextInputType.phone,
                       enabled: !_isLoading,
-                      style: GoogleFonts.poppins(fontSize: 14, color: authInk),
+                      style: context.text.body.copyWith(color: authInk),
                       decoration: InputDecoration(
                         hintText: 'Nomor Telepon',
-                        hintStyle: GoogleFonts.poppins(
-                            fontSize: 14, color: const Color(0xFFADB0BF)),
+                        hintStyle: context.text.body.copyWith(color: authMuted),
                         filled: true,
-                        fillColor: const Color(0xFFF0F0F6),
+                        fillColor: authInputBg,
                         prefixIcon: const Icon(Icons.phone_outlined,
-                            size: 23, color: Color(0xFFC5C7D2)),
+                            size: 23, color: authMuted),
                         prefixIconConstraints:
                             const BoxConstraints(minWidth: 54),
                         border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(11),
+                            borderRadius: AppRadius.mdAll,
                             borderSide: BorderSide.none),
                         enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(11),
+                            borderRadius: AppRadius.mdAll,
                             borderSide: BorderSide.none),
                         focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(11),
+                          borderRadius: AppRadius.mdAll,
                           borderSide:
-                              const BorderSide(color: Color(0xFF6678CB)),
+                              const BorderSide(color: AppColors.primary),
                         ),
                         contentPadding: const EdgeInsets.symmetric(
                             horizontal: 16, vertical: 18),
@@ -148,30 +157,29 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                       controller: _addressController,
                       maxLines: 3,
                       enabled: !_isLoading,
-                      style: GoogleFonts.poppins(fontSize: 14, color: authInk),
+                      style: context.text.body.copyWith(color: authInk),
                       decoration: InputDecoration(
                         hintText: 'Alamat Lengkap',
-                        hintStyle: GoogleFonts.poppins(
-                            fontSize: 14, color: const Color(0xFFADB0BF)),
+                        hintStyle: context.text.body.copyWith(color: authMuted),
                         filled: true,
-                        fillColor: const Color(0xFFF0F0F6),
+                        fillColor: authInputBg,
                         prefixIcon: const Padding(
                           padding: EdgeInsets.only(bottom: 40),
                           child: Icon(Icons.location_on_outlined,
-                              size: 23, color: Color(0xFFC5C7D2)),
+                              size: 23, color: authMuted),
                         ),
                         prefixIconConstraints:
                             const BoxConstraints(minWidth: 54),
                         border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(11),
+                            borderRadius: AppRadius.mdAll,
                             borderSide: BorderSide.none),
                         enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(11),
+                            borderRadius: AppRadius.mdAll,
                             borderSide: BorderSide.none),
                         focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(11),
+                          borderRadius: AppRadius.mdAll,
                           borderSide:
-                              const BorderSide(color: Color(0xFF6678CB)),
+                              const BorderSide(color: AppColors.primary),
                         ),
                         contentPadding: const EdgeInsets.symmetric(
                             horizontal: 16, vertical: 18),
@@ -190,18 +198,17 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                                   strokeWidth: 2, color: Colors.white),
                             )
                           : Text('Complete Profile',
-                              style: GoogleFonts.poppins(fontSize: 16)),
+                              style: context.text.bodyLarge),
                     ),
                     const SizedBox(height: 16),
 
                     // Skip Button
                     Center(
                       child: TextButton(
-                        onPressed: () => context.go('/home'),
+                        onPressed: () => context.goNamed('registerVehicle'),
                         child: Text(
                           'Lewati',
-                          style: GoogleFonts.poppins(
-                            fontSize: 14,
+                          style: context.text.body.copyWith(
                             fontWeight: FontWeight.w500,
                             color: authMuted,
                           ),

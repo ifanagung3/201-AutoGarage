@@ -1,13 +1,23 @@
+import 'widgets/admin_data_error.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../core/theme/app_colors.dart';
 import '../../models/booking_model.dart';
 import '../../services/booking_service.dart';
+import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_typography.dart';
+import '../../widgets/app_states.dart';
+import '../../widgets/app_fade_in.dart';
+import '../../widgets/app_pressable.dart';
+import '../../core/utils/friendly_error.dart';
+import '../../core/utils/input_rules.dart';
+import '../../widgets/app_refresh.dart';
+import '../../widgets/app_controller_scope.dart';
 
 class AdminEstimasiScreen extends StatelessWidget {
-  const AdminEstimasiScreen({super.key});
+  const AdminEstimasiScreen({super.key, this.bookingsStream});
+
+  final Stream<List<BookingModel>>? bookingsStream;
 
   @override
   Widget build(BuildContext context) {
@@ -17,40 +27,48 @@ class AdminEstimasiScreen extends StatelessWidget {
         backgroundColor: AppColors.cardBg,
         elevation: 0,
         title: Text('Input Estimasi Biaya',
-            style: GoogleFonts.poppins(
-                fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+            style: context.text.title.copyWith(
+                fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
       ),
-      body: StreamBuilder<List<BookingModel>>(
-        stream: BookingService.instance.streamAllBookings(),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(
-                child: CircularProgressIndicator(color: Color(0xFFFF3B45)));
-          }
+      body: SafeArea(
+          top: false,
+          child: AppRefresh(
+              builder: (_) => StreamBuilder<List<BookingModel>>(
+                    stream: bookingsStream ??
+                        BookingService.instance.streamActiveBookingsForAdmin(),
+                    builder: (context, snapshot) {
+                      if (snapshot.hasError) return const AdminDataError();
 
-          final bookings = snapshot.data ?? [];
-          final activeBookings = bookings
-              .where((b) => b.status != 'Selesai' && b.status != 'Dibatalkan')
-              .toList();
+                      if (snapshot.connectionState == ConnectionState.waiting) {
+                        return const AppSkeletonList(itemHeight: 120);
+                      }
 
-          if (activeBookings.isEmpty) {
-            return Center(
-              child: Text('Tidak ada booking aktif untuk estimasi',
-                  style: GoogleFonts.poppins(color: AppColors.textMuted)),
-            );
-          }
+                      final bookings = snapshot.data ?? [];
+                      final activeBookings = bookings
+                          .where(
+                              (b) => !BookingStatus.history.contains(b.status))
+                          .toList();
 
-          return ListView.separated(
-            padding: const EdgeInsets.all(16),
-            itemCount: activeBookings.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 12),
-            itemBuilder: (context, index) {
-              final booking = activeBookings[index];
-              return _EstimasiCard(booking: booking);
-            },
-          );
-        },
-      ),
+                      if (activeBookings.isEmpty) {
+                        return const AppEmptyState(
+                            icon: Icons.calculate_outlined,
+                            title: 'Tidak ada booking aktif untuk estimasi');
+                      }
+
+                      return ListView.separated(
+                        padding: const EdgeInsets.all(16),
+                        itemCount: activeBookings.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 12),
+                        itemBuilder: (context, index) => AppFadeIn(
+                          index: index,
+                          child: (() {
+                            final booking = activeBookings[index];
+                            return _EstimasiCard(booking: booking);
+                          })(),
+                        ),
+                      );
+                    },
+                  ))),
     );
   }
 }
@@ -60,6 +78,7 @@ class _EstimasiCard extends StatelessWidget {
   const _EstimasiCard({required this.booking});
 
   void _showEstimasiSheet(BuildContext context) {
+    final formKey = GlobalKey<FormState>();
     final controller =
         TextEditingController(text: booking.estimatedCost.round().toString());
     final currencyFormat =
@@ -69,89 +88,97 @@ class _EstimasiCard extends StatelessWidget {
       context: context,
       backgroundColor: AppColors.cardBg,
       shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.only(
-            left: 20,
-            right: 20,
-            top: 20,
-            bottom: MediaQuery.of(ctx).viewInsets.bottom + 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Update Estimasi Biaya (${booking.id})',
-                style: GoogleFonts.poppins(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary)),
-            const SizedBox(height: 4),
-            Text(
-                'Layanan: ${booking.serviceName}${booking.serviceOption == null ? '' : ' • ${booking.serviceOption}'} • Kendaraan: ${booking.vehicleName}',
-                style: GoogleFonts.poppins(
-                    fontSize: 12, color: AppColors.textMuted)),
-            const SizedBox(height: 16),
-            TextField(
-              controller: controller,
-              keyboardType: TextInputType.number,
-              style: const TextStyle(color: AppColors.textPrimary),
-              decoration: InputDecoration(
-                labelText: 'Estimasi Biaya Baru (Rp)',
-                labelStyle: const TextStyle(color: AppColors.textMuted),
-                filled: true,
-                fillColor: AppColors.softBg,
-                border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide.none),
+          borderRadius:
+              BorderRadius.vertical(top: Radius.circular(AppRadius.xl))),
+      builder: (ctx) => AppControllerScope(
+          controllers: [controller],
+          child: Padding(
+            padding: EdgeInsets.only(
+                left: 20,
+                right: 20,
+                top: 20,
+                bottom: MediaQuery.of(ctx).viewInsets.bottom + 20),
+            child: Form(
+              key: formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Update Estimasi Biaya (${booking.vehiclePlat})',
+                      style: context.text.bodyLarge.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.textPrimary)),
+                  const SizedBox(height: 4),
+                  Text(
+                      'Layanan: ${booking.serviceName}${booking.serviceOption == null ? '' : ' • ${booking.serviceOption}'} • Kendaraan: ${booking.vehicleName}',
+                      style: context.text.small
+                          .copyWith(color: AppColors.textMuted)),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: controller,
+                    keyboardType: TextInputType.number,
+                    autovalidateMode: AutovalidateMode.onUserInteraction,
+                    validator: validateRupiah,
+                    style: const TextStyle(color: AppColors.textPrimary),
+                    decoration: InputDecoration(
+                      labelText: 'Estimasi Biaya Baru (Rp)',
+                      hintText: 'contoh 350.000',
+                      labelStyle: const TextStyle(color: AppColors.textMuted),
+                      filled: true,
+                      fillColor: AppColors.softBg,
+                      border: OutlineInputBorder(
+                          borderRadius: AppRadius.mdAll,
+                          borderSide: BorderSide.none),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: AppPressable(
+                        child: ElevatedButton(
+                      onPressed: () async {
+                        if (!formKey.currentState!.validate()) return;
+                        final newCost = parseRupiah(controller.text);
+                        if (newCost != null) {
+                          try {
+                            await BookingService.instance
+                                .updateEstimatedCost(booking, newCost);
+                            if (ctx.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                      'Estimasi biaya ${booking.vehiclePlat} diupdate ke ${currencyFormat.format(newCost)}'),
+                                  backgroundColor: AppColors.success,
+                                ),
+                              );
+                              Navigator.pop(ctx);
+                            }
+                          } catch (e) {
+                            if (ctx.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                    content: Text(friendlyError(e,
+                                        fallback:
+                                            'Estimasi belum tersimpan. Coba lagi.')),
+                                    backgroundColor: AppColors.danger),
+                              );
+                            }
+                          }
+                        }
+                      },
+                      style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primary),
+                      child: Text('Simpan Estimasi',
+                          style: context.text.body.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white)),
+                    )),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 20),
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: ElevatedButton(
-                onPressed: () async {
-                  final newCost = double.tryParse(controller.text.trim());
-                  if (newCost != null && newCost > 0) {
-                    try {
-                      await FirebaseFirestore.instance
-                          .collection('bookings')
-                          .doc(booking.id)
-                          .update({
-                        'estimatedCost': newCost,
-                        'updatedAt': FieldValue.serverTimestamp(),
-                      });
-                      if (ctx.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                                'Estimasi biaya ${booking.id} diupdate ke ${currencyFormat.format(newCost)}'),
-                            backgroundColor: Colors.green,
-                          ),
-                        );
-                        Navigator.pop(ctx);
-                      }
-                    } catch (e) {
-                      if (ctx.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                              content: Text('Gagal update: $e'),
-                              backgroundColor: Colors.red),
-                        );
-                      }
-                    }
-                  }
-                },
-                style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFFF3B45)),
-                child: Text('Simpan Estimasi Ke Firestore',
-                    style: GoogleFonts.poppins(
-                        fontWeight: FontWeight.bold, color: Colors.white)),
-              ),
-            ),
-          ],
-        ),
-      ),
+          )),
     );
   }
 
@@ -167,7 +194,7 @@ class _EstimasiCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.cardBg,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: AppRadius.lgAll,
         border: Border.all(color: AppColors.outline),
       ),
       child: Column(
@@ -179,33 +206,32 @@ class _EstimasiCard extends StatelessWidget {
               Expanded(
                 child: Text(displayId,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.poppins(
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
-                        fontSize: 15)),
+                    style: context.text.bodyLarge.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.textPrimary,
+                    )),
               ),
               const SizedBox(width: 8),
               Text(currencyFormat.format(booking.estimatedCost),
-                  style: GoogleFonts.poppins(
-                      fontWeight: FontWeight.bold,
-                      color: const Color(0xFFFF3B45))),
+                  style: context.text.body.copyWith(
+                      fontWeight: FontWeight.bold, color: AppColors.primary)),
             ],
           ),
           const SizedBox(height: 4),
           Text(
               '${booking.serviceName}${booking.serviceOption == null ? '' : ' • ${booking.serviceOption}'} - ${booking.vehicleName} (${booking.vehiclePlat})',
-              style: GoogleFonts.poppins(
-                  fontSize: 13, color: AppColors.textMuted)),
+              style: context.text.body.copyWith(color: AppColors.textMuted)),
           const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
-            child: ElevatedButton.icon(
+            child: AppPressable(
+                child: ElevatedButton.icon(
               onPressed: () => _showEstimasiSheet(context),
               icon: const Icon(Icons.edit_rounded, size: 18),
               label: const Text('Edit Estimasi Biaya'),
-              style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFFF3B45)),
-            ),
+              style:
+                  ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
+            )),
           ),
         ],
       ),
