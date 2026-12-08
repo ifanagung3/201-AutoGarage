@@ -9,7 +9,6 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  cupertino_icons: ^2.0.0
   firebase_core: ^5.2.0
   firebase_auth: ^7.1.0
   cloud_firestore: ^7.2.0
@@ -20,14 +19,17 @@ dependencies:
   http: ^1.2.0
   intl: ^0.20.2
   shared_preferences: ^2.3.3
-  connectivity_plus: ^7.3.2
+  flutter_facebook_auth: ^7.3.3
+  crypto: ^3.0.8
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  fake_cloud_firestore: ^4.5.0
 
 flutter:
   uses-material-design: true
   assets:
     - assets/images/
+    - assets/google_fonts/

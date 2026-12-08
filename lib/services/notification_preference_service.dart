@@ -22,8 +22,10 @@ class NotificationPreferenceService {
 
     final cacheKey = _userCacheKey(user.uid);
     try {
-      final doc =
-          await FirebaseBackend.firestore.collection('users').doc(user.uid).get();
+      final doc = await FirebaseBackend.firestore
+          .collection('users')
+          .doc(user.uid)
+          .get();
       final remote = doc.data()?['notificationsEnabled'];
       if (remote is bool) {
         await preferences.setBool(cacheKey, remote);

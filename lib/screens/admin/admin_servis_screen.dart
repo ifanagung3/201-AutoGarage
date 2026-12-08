@@ -1,9 +1,16 @@
 import 'widgets/admin_data_error.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/app_colors.dart';
 import '../../models/booking_model.dart';
 import '../../services/booking_service.dart';
+import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_typography.dart';
+import '../../widgets/app_states.dart';
+import '../../widgets/app_fade_in.dart';
+import '../../core/theme/app_haptics.dart';
+import '../../core/utils/friendly_error.dart';
+import '../../widgets/app_pressable.dart';
+import '../../widgets/app_refresh.dart';
 
 class AdminServisScreen extends StatelessWidget {
   const AdminServisScreen({super.key, this.bookingsStream});
@@ -18,53 +25,48 @@ class AdminServisScreen extends StatelessWidget {
         backgroundColor: AppColors.cardBg,
         elevation: 0,
         title: Text('Update Tahap Servis',
-            style: GoogleFonts.poppins(
-                fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+            style: context.text.title.copyWith(
+                fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
       ),
-      body: StreamBuilder<List<BookingModel>>(
-        stream: bookingsStream ?? BookingService.instance.streamAllBookings(),
-        builder: (context, snapshot) {
-          if (snapshot.hasError) return const AdminDataError();
+      body: SafeArea(
+          top: false,
+          child: AppRefresh(
+              builder: (_) => StreamBuilder<List<BookingModel>>(
+                    stream: bookingsStream ??
+                        BookingService.instance.streamActiveBookingsForAdmin(),
+                    builder: (context, snapshot) {
+                      if (snapshot.hasError) return const AdminDataError();
 
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(
-                child: CircularProgressIndicator(color: Color(0xFFFF3B45)));
-          }
+                      if (snapshot.connectionState == ConnectionState.waiting) {
+                        return const AppSkeletonList(itemHeight: 120);
+                      }
 
-          final allBookings = snapshot.data ?? [];
-          final activeServisList = allBookings
-              .where((b) => !BookingStatus.history.contains(b.status))
-              .toList();
+                      final allBookings = snapshot.data ?? [];
+                      final activeServisList = allBookings
+                          .where(
+                              (b) => !BookingStatus.history.contains(b.status))
+                          .toList();
 
-          if (activeServisList.isEmpty) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.build_circle_outlined,
-                      size: 60, color: Colors.grey[600]),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Tidak ada servis aktif saat ini',
-                    style: GoogleFonts.poppins(
-                        fontSize: 15, color: AppColors.textMuted),
-                  ),
-                ],
-              ),
-            );
-          }
+                      if (activeServisList.isEmpty) {
+                        return const AppEmptyState(
+                            icon: Icons.build_circle_outlined,
+                            title: 'Tidak ada servis aktif saat ini');
+                      }
 
-          return ListView.separated(
-            padding: const EdgeInsets.all(16),
-            itemCount: activeServisList.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 14),
-            itemBuilder: (context, index) {
-              final booking = activeServisList[index];
-              return _ServisCard(booking: booking);
-            },
-          );
-        },
-      ),
+                      return ListView.separated(
+                        padding: const EdgeInsets.all(16),
+                        itemCount: activeServisList.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 14),
+                        itemBuilder: (context, index) => AppFadeIn(
+                          index: index,
+                          child: (() {
+                            final booking = activeServisList[index];
+                            return _ServisCard(booking: booking);
+                          })(),
+                        ),
+                      );
+                    },
+                  ))),
     );
   }
 }
@@ -93,6 +95,8 @@ class _ServisCard extends StatelessWidget {
       nextStatus = BookingStatus.completed;
     }
 
+    // Optimis: getar sekarang, kartu ikut pindah lewat cache lokal Firestore.
+    AppHaptics.success();
     try {
       await BookingService.instance
           .updateBookingStatus(booking.id, nextStatus, nextStep);
@@ -100,15 +104,18 @@ class _ServisCard extends StatelessWidget {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-              'Tahap servis ${booking.id} berhasil diupdate ke $nextStatus!'),
-          backgroundColor: Colors.green,
+              'Tahap servis ${booking.vehiclePlat} berhasil diupdate ke $nextStatus!'),
+          backgroundColor: AppColors.success,
         ),
       );
-    } catch (_) {
+    } catch (error) {
+      AppHaptics.failure();
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Tahap servis gagal diperbarui. Silakan coba lagi.'),
-        backgroundColor: Colors.red,
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(friendlyError(error,
+            fallback:
+                'Tahap servis belum tersimpan dan dikembalikan. Coba lagi.')),
+        backgroundColor: AppColors.danger,
       ));
     }
   }
@@ -124,7 +131,7 @@ class _ServisCard extends StatelessWidget {
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: AppColors.cardBg,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: AppRadius.lgAll,
         border: Border.all(color: AppColors.outline),
       ),
       child: Column(
@@ -137,10 +144,10 @@ class _ServisCard extends StatelessWidget {
                 child: Text(
                   displayId,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.poppins(
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
-                      fontSize: 16),
+                  style: context.text.bodyLarge.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.textPrimary,
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
@@ -148,15 +155,13 @@ class _ServisCard extends StatelessWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFF3B45).withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(8),
+                  color: AppColors.primary.withValues(alpha: 0.15),
+                  borderRadius: AppRadius.smAll,
                 ),
                 child: Text(
                   booking.status,
-                  style: GoogleFonts.poppins(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      color: const Color(0xFFFF3B45)),
+                  style: context.text.small.copyWith(
+                      fontWeight: FontWeight.bold, color: AppColors.primary),
                 ),
               ),
             ],
@@ -164,15 +169,14 @@ class _ServisCard extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
               '${booking.serviceName}${booking.serviceOption == null ? '' : ' • ${booking.serviceOption}'} • ${booking.vehicleName} (${booking.vehiclePlat})',
-              style: GoogleFonts.poppins(
-                  fontSize: 13, color: AppColors.textMuted)),
+              style: context.text.body.copyWith(color: AppColors.textMuted)),
           const SizedBox(height: 16),
           ClipRRect(
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: AppRadius.smAll,
             child: LinearProgressIndicator(
               value: booking.currentStep / 5.0,
               backgroundColor: AppColors.outline,
-              color: const Color(0xFFFF3B45),
+              color: AppColors.primary,
               minHeight: 8,
             ),
           ),
@@ -180,41 +184,40 @@ class _ServisCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
+              Expanded(
+                  child: Text(
                 'Tahap: ${steps[currentStepIndex]}',
-                style: GoogleFonts.poppins(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: const Color(0xFFFF3B45)),
-              ),
+                style: context.text.small.copyWith(
+                    fontWeight: FontWeight.bold, color: AppColors.primary),
+              )),
+              const SizedBox(width: 8),
               Text(
                 '(${booking.currentStep}/5)',
-                style: GoogleFonts.poppins(
-                    fontSize: 12, color: AppColors.textMuted),
+                style: context.text.small.copyWith(color: AppColors.textMuted),
               ),
             ],
           ),
           const SizedBox(height: 14),
           if (booking.currentStep < 5)
-            SizedBox(
-              width: double.infinity,
-              height: 44,
-              child: ElevatedButton.icon(
+            ConstrainedBox(
+              constraints: const BoxConstraints(
+                  minWidth: double.infinity, minHeight: 44),
+              child: AppPressable(
+                  child: ElevatedButton.icon(
                 onPressed: () => _advanceStep(context),
                 icon: const Icon(Icons.arrow_forward_rounded, size: 18),
                 label: Text(
                   'Lanjut Ke Tahap Berikutnya',
-                  style: GoogleFonts.poppins(
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                      fontSize: 13),
+                  style: context.text.body.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
                 ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFFF3B45),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10)),
+                  backgroundColor: AppColors.primary,
+                  shape: RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
                 ),
-              ),
+              )),
             ),
         ],
       ),

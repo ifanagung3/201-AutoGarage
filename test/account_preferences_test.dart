@@ -2,9 +2,14 @@ import 'package:auto_garage_201/screens/akun/alamat_saya_screen.dart';
 import 'package:auto_garage_201/screens/akun/pengaturan_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/local_test_fonts.dart';
+
 void main() {
+  final binding = TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() => configureLocalTestFonts(binding));
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     InMemoryAddressRepository.clear();
@@ -64,7 +69,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Hapus alamat'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Hapus'));
+    await tester.tap(find.text('Hapus alamat'));
     await tester.pumpAndSettle();
     expect(find.text('Belum ada alamat tersimpan'), findsOneWidget);
   });
@@ -91,5 +96,52 @@ void main() {
       tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
       isFalse,
     );
+  });
+
+  testWidgets('toggle notifikasi langsung berpindah dan tetap bisa diketuk',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: PengaturanScreen()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(SwitchListTile));
+    await tester.pump();
+    final toggle = tester.widget<SwitchListTile>(find.byType(SwitchListTile));
+    expect(toggle.value, isFalse, reason: 'berpindah sebelum simpan selesai');
+    expect(toggle.onChanged, isNotNull, reason: 'tidak dikunci selama simpan');
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('setelah hapus akun berhasil, pengguna dibawa ke halaman masuk',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    var deleted = 0;
+    final router = GoRouter(initialLocation: '/pengaturan', routes: [
+      GoRoute(
+          path: '/pengaturan',
+          builder: (_, __) => PengaturanScreen(
+                deleteAccount: () async {
+                  // Hapus akun di server butuh waktu.
+                  await Future<void>.delayed(const Duration(seconds: 1));
+                  deleted++;
+                },
+              )),
+      GoRoute(
+          path: '/sign-in',
+          name: 'signIn',
+          builder: (_, __) => const Text('HALAMAN MASUK')),
+    ]);
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Hapus Akun'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hapus akun'));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+
+    expect(deleted, 1);
+    expect(find.text('HALAMAN MASUK'), findsOneWidget);
   });
 }

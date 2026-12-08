@@ -9,6 +9,7 @@ import 'package:google_fonts/google_fonts.dart';
 // ignore: implementation_imports
 import 'package:google_fonts/src/google_fonts_base.dart' as font_test;
 import 'package:auto_garage_201/screens/admin/admin_pelanggan_screen.dart';
+import 'package:auto_garage_201/widgets/app_states.dart';
 
 class TestFonts extends AssetManifest {
   @override
@@ -49,7 +50,7 @@ void main() {
     addTearDown(controller.close);
     await tester.pumpWidget(MaterialApp(
         home: AdminPelangganScreen(customersStream: controller.stream)));
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(AppSkeletonList), findsOneWidget);
     controller.add([]);
     await tester.pumpAndSettle();
     expect(

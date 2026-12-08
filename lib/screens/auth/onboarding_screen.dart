@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'auth_visuals.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_typography.dart';
+import '../../widgets/app_pressable.dart';
 
 class OnboardingScreen extends StatelessWidget {
   const OnboardingScreen({super.key});
@@ -12,7 +15,7 @@ class OnboardingScreen extends StatelessWidget {
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.light,
         child: Scaffold(
-          backgroundColor: const Color(0xFF0B0E13),
+          backgroundColor: AppColors.authBg,
           body: SafeArea(
             child: LayoutBuilder(
               builder: (context, constraints) => SingleChildScrollView(
@@ -41,8 +44,7 @@ class OnboardingScreen extends StatelessWidget {
                               Text(
                                 'Drive Better, We Care',
                                 textAlign: TextAlign.center,
-                                style: GoogleFonts.poppins(
-                                  fontSize: 20,
+                                style: context.text.titleLarge.copyWith(
                                   fontWeight: FontWeight.w700,
                                   color: authInk,
                                 ),
@@ -51,8 +53,7 @@ class OnboardingScreen extends StatelessWidget {
                               Text(
                                 'Mudah booking, harga transparan, layanan terpercaya.',
                                 textAlign: TextAlign.center,
-                                style: GoogleFonts.poppins(
-                                  fontSize: 13,
+                                style: context.text.body.copyWith(
                                   height: 1.6,
                                   color: authMuted,
                                 ),
@@ -71,10 +72,9 @@ class OnboardingScreen extends StatelessWidget {
                                     shape: BoxShape.circle,
                                     gradient: RadialGradient(
                                       colors: [
-                                        const Color(0xFFFF3B45)
+                                        AppColors.primary
                                             .withValues(alpha: 0.18),
-                                        const Color(0xFF0B0E13)
-                                            .withValues(alpha: 0),
+                                        AppColors.authBg.withValues(alpha: 0),
                                       ],
                                     ),
                                   ),
@@ -82,10 +82,10 @@ class OnboardingScreen extends StatelessWidget {
                                 const Icon(
                                   Icons.directions_car_filled_rounded,
                                   size: 118,
-                                  color: Color(0xFFFF3B45),
+                                  color: AppColors.primary,
                                   shadows: [
                                     Shadow(
-                                      color: Color(0x66FF3B45),
+                                      color: AppColors.primaryGlow,
                                       blurRadius: 32,
                                     ),
                                   ],
@@ -101,8 +101,7 @@ class OnboardingScreen extends StatelessWidget {
                                   onPressed: () => context.goNamed('signIn'),
                                   child: Text(
                                     'Masuk',
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 15,
+                                    style: context.text.bodyLarge.copyWith(
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
@@ -112,25 +111,25 @@ class OnboardingScreen extends StatelessWidget {
                               SizedBox(
                                 width: double.infinity,
                                 height: 48,
-                                child: OutlinedButton(
+                                child: AppPressable(
+                                    child: OutlinedButton(
                                   onPressed: () => context.goNamed('signUp'),
                                   style: OutlinedButton.styleFrom(
                                     foregroundColor: authInk,
                                     side: const BorderSide(
-                                      color: Color(0xFF626873),
+                                      color: AppColors.textMuted,
                                     ),
                                     shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(10),
+                                      borderRadius: AppRadius.mdAll,
                                     ),
                                   ),
                                   child: Text(
                                     'Daftar Akun',
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 14,
+                                    style: context.text.body.copyWith(
                                       fontWeight: FontWeight.w500,
                                     ),
                                   ),
-                                ),
+                                )),
                               ),
                             ],
                           ),
