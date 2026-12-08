@@ -25,4 +25,20 @@ class UserProfileService {
       });
     });
   }
+
+  /// Rute pelanggan setelah masuk: `completeProfile` bila profilnya ditandai
+  /// belum lengkap (akun baru dari email, Google, atau Apple), selain itu
+  /// `home`. Profil lama tanpa tanda dan error baca tidak menghalangi masuk.
+  static Future<String> customerHomeRoute(String uid,
+      {FirebaseFirestore? firestore}) async {
+    try {
+      final db = firestore ?? FirebaseBackend.firestore;
+      final doc = await db.collection('users').doc(uid).get();
+      return doc.data()?['profileCompleted'] == false
+          ? 'completeProfile'
+          : 'home';
+    } catch (_) {
+      return 'home';
+    }
+  }
 }

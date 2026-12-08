@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../core/theme/app_colors.dart';
 import '../../models/booking_draft.dart';
 import '../../models/garage_service.dart';
+import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_typography.dart';
+import '../../widgets/app_pressable.dart';
 
 class BookingSuksesScreen extends StatelessWidget {
   const BookingSuksesScreen({super.key, this.draft});
@@ -41,13 +43,13 @@ class BookingSuksesScreen extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(24),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF10B981).withValues(alpha: 0.1),
+                        color: AppColors.success.withValues(alpha: 0.1),
                         shape: BoxShape.circle,
                       ),
                       child: Container(
                         padding: const EdgeInsets.all(20),
                         decoration: const BoxDecoration(
-                          color: Color(0xFF10B981),
+                          color: AppColors.success,
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(
@@ -61,8 +63,7 @@ class BookingSuksesScreen extends StatelessWidget {
 
                     Text(
                       'Booking Berhasil!',
-                      style: GoogleFonts.poppins(
-                        fontSize: 24,
+                      style: context.text.headline.copyWith(
                         fontWeight: FontWeight.bold,
                         color: AppColors.textPrimary,
                       ),
@@ -71,8 +72,7 @@ class BookingSuksesScreen extends StatelessWidget {
                     Text(
                       'Permintaan booking Anda telah terkirim. Bengkel akan mengonfirmasi jadwal dan biaya final.',
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.poppins(
-                        fontSize: 14,
+                      style: context.text.body.copyWith(
                         color: AppColors.textMuted,
                       ),
                     ),
@@ -83,7 +83,7 @@ class BookingSuksesScreen extends StatelessWidget {
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
                         color: AppColors.cardBg,
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: AppRadius.lgAll,
                         border: Border.all(color: AppColors.outline),
                         boxShadow: [
                           BoxShadow(
@@ -145,45 +145,45 @@ class BookingSuksesScreen extends StatelessWidget {
                     SizedBox(
                       width: double.infinity,
                       height: 52,
-                      child: ElevatedButton(
+                      child: AppPressable(
+                          child: ElevatedButton(
                         onPressed: () => context.goNamed('serviceStatus'),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFFF3B45),
+                          backgroundColor: AppColors.primary,
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: AppRadius.lgAll,
                           ),
                         ),
                         child: Text(
                           'Pantau Status Servis',
-                          style: GoogleFonts.poppins(
-                            fontSize: 15,
+                          style: context.text.bodyLarge.copyWith(
                             fontWeight: FontWeight.bold,
                             color: Colors.white,
                           ),
                         ),
-                      ),
+                      )),
                     ),
                     const SizedBox(height: 12),
                     SizedBox(
                       width: double.infinity,
                       height: 52,
-                      child: OutlinedButton(
+                      child: AppPressable(
+                          child: OutlinedButton(
                         onPressed: () => context.goNamed('home'),
                         style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: Color(0xFFFF3B45)),
+                          side: const BorderSide(color: AppColors.primary),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: AppRadius.lgAll,
                           ),
                         ),
                         child: Text(
                           'Kembali ke Beranda',
-                          style: GoogleFonts.poppins(
-                            fontSize: 15,
+                          style: context.text.bodyLarge.copyWith(
                             fontWeight: FontWeight.bold,
-                            color: const Color(0xFFFF3B45),
+                            color: AppColors.primary,
                           ),
                         ),
-                      ),
+                      )),
                     ),
                   ],
                 ),
@@ -211,13 +211,12 @@ class _DetailRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icon, size: 20, color: const Color(0xFFFF3B45)),
+        Icon(icon, size: 20, color: AppColors.primary),
         const SizedBox(width: 12),
         Text(
           label,
-          style: GoogleFonts.poppins(
-            fontSize: 13,
-            color: const Color(0xFF64748B),
+          style: context.text.body.copyWith(
+            color: AppColors.textMuted,
           ),
         ),
         const Spacer(),
@@ -226,8 +225,7 @@ class _DetailRow extends StatelessWidget {
           child: Text(
             value,
             textAlign: TextAlign.end,
-            style: GoogleFonts.poppins(
-              fontSize: 13,
+            style: context.text.body.copyWith(
               fontWeight: FontWeight.bold,
               color: AppColors.textPrimary,
             ),

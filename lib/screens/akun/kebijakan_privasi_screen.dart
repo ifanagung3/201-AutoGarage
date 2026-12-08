@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_typography.dart';
 
 /// Public copy of this policy, served by Firebase Hosting (`hosting/`).
 const privacyPolicyUrl = 'https://autogarage-201.web.app/privacy';
@@ -68,7 +68,9 @@ class KebijakanPrivasiScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      canPop: false,
+      // Ada halaman di bawah: biarkan sistem yang pop, agar swipe back iOS
+      // dan gesture back Android jalan. Tanpa itu, handler memakai fallback.
+      canPop: Navigator.canPop(context),
       onPopInvokedWithResult: (bool didPop, Object? result) {
         if (!didPop) _handleBack(context);
       },
@@ -87,8 +89,7 @@ class KebijakanPrivasiScreen extends StatelessWidget {
             children: [
               Text(
                 'Berlaku sejak 26 November 2026',
-                style: GoogleFonts.poppins(
-                  fontSize: 12,
+                style: context.text.small.copyWith(
                   color: AppColors.textMuted,
                 ),
               ),
@@ -96,8 +97,7 @@ class KebijakanPrivasiScreen extends StatelessWidget {
                 const SizedBox(height: 20),
                 Text(
                   title,
-                  style: GoogleFonts.poppins(
-                    fontSize: 15,
+                  style: context.text.bodyLarge.copyWith(
                     fontWeight: FontWeight.w700,
                     color: AppColors.textPrimary,
                   ),
@@ -110,13 +110,12 @@ class KebijakanPrivasiScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('•  ',
-                            style: GoogleFonts.poppins(
-                                fontSize: 13, color: AppColors.textPrimary)),
+                            style: context.text.body
+                                .copyWith(color: AppColors.textPrimary)),
                         Expanded(
                           child: Text(
                             item,
-                            style: GoogleFonts.poppins(
-                              fontSize: 13,
+                            style: context.text.body.copyWith(
                               height: 1.5,
                               color: AppColors.textPrimary,
                             ),
@@ -129,8 +128,7 @@ class KebijakanPrivasiScreen extends StatelessWidget {
               const SizedBox(height: 24),
               Text(
                 'Versi lengkap:',
-                style: GoogleFonts.poppins(
-                  fontSize: 12,
+                style: context.text.small.copyWith(
                   color: AppColors.textMuted,
                 ),
               ),
@@ -149,8 +147,7 @@ class KebijakanPrivasiScreen extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   child: Text(
                     privacyPolicyUrl,
-                    style: GoogleFonts.poppins(
-                      fontSize: 13,
+                    style: context.text.body.copyWith(
                       color: AppColors.accentRed,
                       decoration: TextDecoration.underline,
                     ),

@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../models/booking_draft.dart';
 import '../../models/garage_service.dart';
 import '../../models/vehicle_model.dart';
-import '../../services/vehicle_service.dart';
+import '../../core/theme/app_typography.dart';
+import '../../widgets/app_select_card.dart';
+import 'widgets/booking_progress.dart';
 
 class BookingLayananScreen extends StatefulWidget {
   const BookingLayananScreen({super.key, this.initialDraft});
@@ -18,35 +19,31 @@ class BookingLayananScreen extends StatefulWidget {
 }
 
 class _BookingLayananScreenState extends State<BookingLayananScreen> {
-  String? _selectedVehicleId;
+  VehicleModel? get _vehicle => widget.initialDraft?.vehicle;
 
   @override
   void initState() {
     super.initState();
-    _selectedVehicleId = widget.initialDraft?.vehicle?.id;
+    // Kendaraan dipilih di langkah 1; dibuka tanpa kendaraan, mulai dari sana.
+    if (_vehicle == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          context.goNamed('bookingVehicle', extra: widget.initialDraft);
+        }
+      });
+    }
   }
 
   void _handleBack() {
     if (context.canPop()) {
       context.pop();
     } else {
-      context.goNamed('home');
+      context.goNamed('bookingVehicle', extra: widget.initialDraft);
     }
   }
 
   Future<void> _selectService(
-    GarageService service,
-    VehicleModel? vehicle,
-  ) async {
-    if (vehicle == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Tambahkan dan pilih kendaraan sebelum booking.'),
-        ),
-      );
-      return;
-    }
-
+      GarageService service, VehicleModel vehicle) async {
     String? option;
     if (service.options.isNotEmpty) {
       option = await showModalBottomSheet<String>(
@@ -61,8 +58,7 @@ class _BookingLayananScreenState extends State<BookingLayananScreen> {
               children: [
                 Text(
                   'Pilih opsi ${service.name}',
-                  style: GoogleFonts.poppins(
-                    fontSize: 17,
+                  style: context.text.title.copyWith(
                     fontWeight: FontWeight.w700,
                     color: AppColors.textPrimary,
                   ),
@@ -70,8 +66,7 @@ class _BookingLayananScreenState extends State<BookingLayananScreen> {
                 const SizedBox(height: 6),
                 Text(
                   '${service.priceLabel}. Harga final dikonfirmasi setelah pemeriksaan kendaraan.',
-                  style: GoogleFonts.poppins(
-                    fontSize: 12,
+                  style: context.text.small.copyWith(
                     color: AppColors.textMuted,
                   ),
                 ),
@@ -80,7 +75,7 @@ class _BookingLayananScreenState extends State<BookingLayananScreen> {
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const CircleAvatar(
-                      backgroundColor: Color(0xFFFFEEEE),
+                      backgroundColor: AppColors.primarySoft,
                       child: Icon(
                         Icons.memory_rounded,
                         color: AppColors.accentRed,
@@ -88,7 +83,7 @@ class _BookingLayananScreenState extends State<BookingLayananScreen> {
                     ),
                     title: Text(
                       item,
-                      style: GoogleFonts.poppins(
+                      style: context.text.body.copyWith(
                         fontWeight: FontWeight.w600,
                         color: AppColors.textPrimary,
                       ),
@@ -105,6 +100,8 @@ class _BookingLayananScreenState extends State<BookingLayananScreen> {
     }
 
     if (!mounted) return;
+    // Draf baru, bukan copyWith: opsi ECU dari pilihan sebelumnya tidak boleh
+    // ikut terbawa ke layanan lain (copyWith tidak bisa mengosongkannya).
     context.pushNamed(
       'bookingDate',
       extra: BookingDraft(
@@ -117,8 +114,11 @@ class _BookingLayananScreenState extends State<BookingLayananScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final vehicle = _vehicle;
     return PopScope(
-      canPop: false,
+      // Ada halaman di bawah: biarkan sistem yang pop, agar swipe back iOS
+      // dan gesture back Android jalan. Tanpa itu, handler memakai fallback.
+      canPop: Navigator.canPop(context),
       onPopInvokedWithResult: (bool didPop, Object? result) {
         if (!didPop) _handleBack();
       },
@@ -130,331 +130,98 @@ class _BookingLayananScreenState extends State<BookingLayananScreen> {
             onPressed: _handleBack,
           ),
         ),
-        body: StreamBuilder<List<VehicleModel>>(
-          stream: VehicleService.instance.streamUserVehicles(),
-          builder: (context, snapshot) {
-            if (snapshot.hasError) {
-              return Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Text(
-                    'Gagal memuat kendaraan: ${snapshot.error}',
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.poppins(color: AppColors.textPrimary),
-                  ),
-                ),
-              );
-            }
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(
-                child: CircularProgressIndicator(color: AppColors.accentRed),
-              );
-            }
-
-            final vehicles = snapshot.data ?? [];
-            VehicleModel? selectedVehicle;
-            if (vehicles.isNotEmpty) {
-              selectedVehicle = vehicles.cast<VehicleModel?>().firstWhere(
-                    (vehicle) => vehicle?.id == _selectedVehicleId,
-                    orElse: () => vehicles.first,
-                  );
-              selectedVehicle ??= vehicles.first;
-            }
-
-            return ListView(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-              children: [
-                _BookingProgress(),
-                const SizedBox(height: 18),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Pilih Kendaraan',
-                        style: GoogleFonts.poppins(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                    ),
-                    TextButton.icon(
-                      onPressed: () => context.pushNamed('accountVehicles'),
-                      icon: const Icon(Icons.add, size: 18),
-                      label: const Text('Tambah'),
-                    ),
-                  ],
-                ),
-                if (selectedVehicle == null)
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      border: Border.all(color: AppColors.outline),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.directions_car_outlined,
-                          color: AppColors.accentRed,
-                          size: 26,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            'Belum ada kendaraan. Tambahkan kendaraan agar data booking dan estimasi sesuai.',
-                            style: GoogleFonts.poppins(
-                              fontSize: 12,
-                              color: AppColors.textMuted,
-                            ),
+        body: vehicle == null
+            ? const SizedBox.shrink()
+            : ListView(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+                children: [
+                  const BookingProgress(current: 2),
+                  const SizedBox(height: 18),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Pilih Layanan',
+                          style: context.text.bodyLarge.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textPrimary,
                           ),
                         ),
-                      ],
-                    ),
-                  )
-                else
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      border: Border.all(color: AppColors.outline),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: DropdownButtonHideUnderline(
-                      child: DropdownButton<VehicleModel>(
-                        value: selectedVehicle,
-                        isExpanded: true,
-                        icon: const Icon(Icons.expand_more_rounded),
-                        items: vehicles
-                            .map(
-                              (vehicle) => DropdownMenuItem(
-                                value: vehicle,
-                                child: Text(
-                                  '${vehicle.fullName} • ${vehicle.platNumber}',
-                                  overflow: TextOverflow.ellipsis,
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 12,
-                                    color: AppColors.textPrimary,
-                                  ),
-                                ),
-                              ),
-                            )
-                            .toList(),
-                        onChanged: (vehicle) => setState(
-                          () => _selectedVehicleId = vehicle?.id,
-                        ),
                       ),
-                    ),
-                  ),
-                const SizedBox(height: 22),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Pilih Layanan',
-                        style: GoogleFonts.poppins(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                    ),
-                    const Text(
-                      'Harga mulai',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: AppColors.textMuted,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                for (final group in GarageServiceCatalog.services
-                    .map((service) => service.group)
-                    .toSet()) ...[
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12, bottom: 4),
-                    child: Text(
-                      group,
-                      style: GoogleFonts.poppins(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textMuted,
-                      ),
-                    ),
-                  ),
-                  for (final service in GarageServiceCatalog.services
-                      .where((service) => service.group == group))
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: _ServiceCard(
-                        service: service,
-                        selected:
-                            widget.initialDraft?.serviceName == service.name,
-                        onTap: () => _selectService(service, selectedVehicle),
-                      ),
-                    ),
-                ],
-              ],
-            );
-          },
-        ),
-      ),
-    );
-  }
-}
-
-class _BookingProgress extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    const steps = ['Kendaraan', 'Layanan', 'Jadwal', 'Konfirmasi'];
-    return Row(
-      children: [
-        for (var i = 0; i < steps.length; i++) ...[
-          Expanded(
-            child: Column(
-              children: [
-                Container(
-                  width: 26,
-                  height: 26,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: i < 2 ? AppColors.accentRed : Colors.white,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: i < 2 ? AppColors.accentRed : AppColors.outline,
-                    ),
-                  ),
-                  child: Text(
-                    '${i + 1}',
-                    style: GoogleFonts.poppins(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: i < 2 ? Colors.white : AppColors.textMuted,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  steps[i],
-                  style: GoogleFonts.poppins(
-                    fontSize: 9,
-                    color: i < 2 ? AppColors.textPrimary : AppColors.textMuted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (i < steps.length - 1)
-            const Expanded(
-              child: Divider(height: 1, color: AppColors.outline),
-            ),
-        ],
-      ],
-    );
-  }
-}
-
-class _ServiceCard extends StatelessWidget {
-  const _ServiceCard({
-    required this.service,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final GarageService service;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Container(
-          padding: const EdgeInsets.all(13),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: selected ? AppColors.accentRed : AppColors.outline,
-              width: selected ? 1.5 : 1,
-            ),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: AppColors.accentRed.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  service.icon,
-                  color: AppColors.accentRed,
-                  size: 23,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      service.name,
-                      style: GoogleFonts.poppins(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      service.description,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.poppins(
-                        fontSize: 10,
-                        height: 1.4,
-                        color: AppColors.textMuted,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      service.priceLabel,
-                      style: GoogleFonts.poppins(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.accentRed,
-                      ),
-                    ),
-                    if (service.priceNote != null)
-                      Text(
-                        service.priceNote!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.poppins(
-                          fontSize: 9,
+                      const Text(
+                        'Harga mulai',
+                        style: TextStyle(
+                          fontSize: 12,
                           color: AppColors.textMuted,
                         ),
                       ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  for (final group in GarageServiceCatalog.services
+                      .map((service) => service.group)
+                      .toSet()) ...[
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12, bottom: 4),
+                      child: Text(
+                        group,
+                        style: context.text.body.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textMuted,
+                        ),
+                      ),
+                    ),
+                    for (final service in GarageServiceCatalog.services
+                        .where((service) => service.group == group))
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: AppSelectCard(
+                          icon: service.icon,
+                          title: service.name,
+                          subtitle: service.description,
+                          footer: _ServicePrice(service: service),
+                          selected:
+                              widget.initialDraft?.serviceName == service.name,
+                          onTap: () => _selectService(service, vehicle),
+                        ),
+                      ),
                   ],
-                ),
+                ],
               ),
-              const SizedBox(width: 8),
-              const Icon(
-                Icons.chevron_right_rounded,
-                color: AppColors.textMuted,
-                size: 20,
-              ),
-            ],
+      ),
+    );
+  }
+}
+
+/// Harga dan catatan harga di bawah keterangan layanan.
+class _ServicePrice extends StatelessWidget {
+  const _ServicePrice({required this.service});
+
+  final GarageService service;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 4),
+        Text(
+          service.priceLabel,
+          style: context.text.small.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AppColors.accentRed,
           ),
         ),
-      ),
+        if (service.priceNote != null)
+          Text(
+            service.priceNote!,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.text.caption.copyWith(
+              color: AppColors.textMuted,
+            ),
+          ),
+      ],
     );
   }
 }

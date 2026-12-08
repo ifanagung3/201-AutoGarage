@@ -1,14 +1,18 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import '../../services/user_profile_service.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/config/firebase_backend.dart';
 import '../../services/admin_access_service.dart';
 import '../../services/auth_service.dart';
 import 'auth_visuals.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_typography.dart';
+import '../../widgets/app_pressable.dart';
 
 class VerifyEmailScreen extends StatefulWidget {
   const VerifyEmailScreen({
@@ -69,14 +73,14 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
           ? 'Koneksi internet bermasalah. Coba lagi.'
           : 'Gagal memeriksa status verifikasi email.';
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(message), backgroundColor: Colors.red),
+        SnackBar(content: Text(message), backgroundColor: AppColors.danger),
       );
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Gagal memeriksa status verifikasi. Coba lagi.'),
-          backgroundColor: Colors.red,
+          backgroundColor: AppColors.danger,
         ),
       );
     } finally {
@@ -92,20 +96,11 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
       return;
     }
 
-    bool profileCompleted = true;
-    try {
-      final uid = FirebaseBackend.auth.currentUser?.uid;
-      if (uid != null) {
-        final doc =
-            await FirebaseBackend.firestore.collection('users').doc(uid).get();
-        profileCompleted = doc.data()?['profileCompleted'] as bool? ?? false;
-      }
-    } catch (_) {
-      profileCompleted = true;
-    }
-
+    final uid = FirebaseBackend.auth.currentUser?.uid;
+    final route =
+        uid == null ? 'home' : await UserProfileService.customerHomeRoute(uid);
     if (!mounted) return;
-    context.goNamed(profileCompleted ? 'home' : 'completeProfile');
+    context.goNamed(route);
   }
 
   Future<void> _handleResend() async {
@@ -118,7 +113,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Email verifikasi telah dikirim ulang.'),
-          backgroundColor: Color(0xFF10B981),
+          backgroundColor: AppColors.success,
         ),
       );
     } on FirebaseAuthException catch (error) {
@@ -127,14 +122,14 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
           ? 'Terlalu sering mengirim email. Tunggu sebentar lalu coba lagi.'
           : 'Gagal mengirim ulang email verifikasi.';
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(message), backgroundColor: Colors.red),
+        SnackBar(content: Text(message), backgroundColor: AppColors.danger),
       );
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Gagal mengirim ulang email verifikasi.'),
-          backgroundColor: Colors.red,
+          backgroundColor: AppColors.danger,
         ),
       );
     } finally {
@@ -155,7 +150,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
-        backgroundColor: const Color(0xFF0B0E13),
+        backgroundColor: AppColors.authBg,
         body: SafeArea(
           child: Center(
             child: ConstrainedBox(
@@ -170,7 +165,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                       child: SizedBox(
                         width: 112,
                         height: 112,
-                        child: ReferenceArtwork(logo: true),
+                        child: ReferenceArtwork(),
                       ),
                     ),
                     const SizedBox(height: 24),
@@ -178,12 +173,12 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                       child: Container(
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFF3B45).withValues(alpha: 0.14),
+                          color: AppColors.primary.withValues(alpha: 0.14),
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(
                           Icons.mark_email_unread_rounded,
-                          color: Color(0xFFFF3B45),
+                          color: AppColors.primary,
                           size: 32,
                         ),
                       ),
@@ -192,8 +187,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                     Text(
                       'Verifikasi Email Anda',
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.poppins(
-                        fontSize: 22,
+                      style: context.text.titleLarge.copyWith(
                         fontWeight: FontWeight.w700,
                         color: authInk,
                       ),
@@ -204,16 +198,16 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                           ? 'Kami telah mengirim tautan verifikasi ke alamat email Anda. Buka tautan tersebut untuk mengaktifkan akses booking, kendaraan, dan promo.'
                           : 'Kami telah mengirim tautan verifikasi ke $emailText. Buka tautan tersebut untuk mengaktifkan akses booking, kendaraan, dan promo.',
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.poppins(
-                        fontSize: 13.5,
+                      style: context.text.body.copyWith(
                         height: 1.55,
                         color: authMuted,
                       ),
                     ),
                     const SizedBox(height: 28),
                     GradientAction(
-                      onPressed:
-                          (_isChecking || _isResending) ? null : _handleCheckVerified,
+                      onPressed: (_isChecking || _isResending)
+                          ? null
+                          : _handleCheckVerified,
                       child: _isChecking
                           ? const SizedBox(
                               width: 20,
@@ -225,15 +219,15 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                             )
                           : Text(
                               'Saya Sudah Verifikasi',
-                              style: GoogleFonts.poppins(
-                                fontSize: 15,
+                              style: context.text.bodyLarge.copyWith(
                                 fontWeight: FontWeight.w600,
                                 color: Colors.white,
                               ),
                             ),
                     ),
                     const SizedBox(height: 12),
-                    OutlinedButton(
+                    AppPressable(
+                        child: OutlinedButton(
                       onPressed:
                           (_isChecking || _isResending) ? null : _handleResend,
                       style: OutlinedButton.styleFrom(
@@ -241,7 +235,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                         side: const BorderSide(color: authOutline),
                         minimumSize: const Size(0, 50),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: AppRadius.mdAll,
                         ),
                       ),
                       child: _isResending
@@ -255,20 +249,18 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                             )
                           : Text(
                               'Kirim Ulang Email Verifikasi',
-                              style: GoogleFonts.poppins(
-                                fontSize: 14,
+                              style: context.text.body.copyWith(
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
-                    ),
+                    )),
                     const SizedBox(height: 16),
                     TextButton(
                       onPressed:
                           (_isChecking || _isResending) ? null : _handleSignOut,
                       child: Text(
                         'Keluar / Ganti Akun',
-                        style: GoogleFonts.poppins(
-                          fontSize: 13.5,
+                        style: context.text.body.copyWith(
                           color: authMuted,
                         ),
                       ),

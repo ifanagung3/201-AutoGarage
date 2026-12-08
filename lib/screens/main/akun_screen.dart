@@ -1,9 +1,11 @@
 import '../../core/config/firebase_backend.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/app_colors.dart';
 import '../../services/auth_service.dart';
+import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_typography.dart';
+import '../../widgets/app_pressable.dart';
 
 class AkunScreen extends StatelessWidget {
   const AkunScreen({super.key});
@@ -31,8 +33,7 @@ class AkunScreen extends StatelessWidget {
                 children: [
                   Text(
                     'Akun',
-                    style: GoogleFonts.poppins(
-                      fontSize: 22,
+                    style: context.text.titleLarge.copyWith(
                       fontWeight: FontWeight.w700,
                       color: AppColors.textPrimary,
                     ),
@@ -40,8 +41,7 @@ class AkunScreen extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     'Kelola profil dan preferensi Anda',
-                    style: GoogleFonts.poppins(
-                      fontSize: 12,
+                    style: context.text.small.copyWith(
                       color: AppColors.textMuted,
                     ),
                   ),
@@ -51,7 +51,7 @@ class AkunScreen extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: AppColors.cardBg,
                       border: Border.all(color: AppColors.outline),
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: AppRadius.lgAll,
                     ),
                     child: Row(
                       children: [
@@ -61,7 +61,7 @@ class AkunScreen extends StatelessWidget {
                               AppColors.accentRed.withValues(alpha: 0.1),
                           child: user?.photoURL != null
                               ? ClipRRect(
-                                  borderRadius: BorderRadius.circular(30),
+                                  borderRadius: AppRadius.pillAll,
                                   child: Image.network(
                                     user!.photoURL!,
                                     width: 60,
@@ -87,8 +87,7 @@ class AkunScreen extends StatelessWidget {
                                 name,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.poppins(
-                                  fontSize: 15,
+                                style: context.text.bodyLarge.copyWith(
                                   fontWeight: FontWeight.w700,
                                   color: AppColors.textPrimary,
                                 ),
@@ -98,8 +97,7 @@ class AkunScreen extends StatelessWidget {
                                 email,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.poppins(
-                                  fontSize: 12,
+                                style: context.text.small.copyWith(
                                   color: AppColors.textMuted,
                                 ),
                               ),
@@ -182,12 +180,13 @@ class AkunScreen extends StatelessWidget {
                   SizedBox(
                     width: double.infinity,
                     height: 52,
-                    child: OutlinedButton(
+                    child: AppPressable(
+                        child: OutlinedButton(
                       onPressed: () => _signOut(context),
                       style: OutlinedButton.styleFrom(
                         side: const BorderSide(color: AppColors.accentRed),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: AppRadius.lgAll,
                         ),
                       ),
                       child: Row(
@@ -197,15 +196,14 @@ class AkunScreen extends StatelessWidget {
                           const SizedBox(width: 8),
                           Text(
                             'Keluar',
-                            style: GoogleFonts.poppins(
-                              fontSize: 15,
+                            style: context.text.bodyLarge.copyWith(
                               fontWeight: FontWeight.w600,
                               color: AppColors.accentRed,
                             ),
                           ),
                         ],
                       ),
-                    ),
+                    )),
                   ),
                   const SizedBox(height: 24),
                 ],
@@ -233,13 +231,13 @@ class _MenuCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: AppRadius.lgAll,
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: AppColors.cardBg,
           border: Border.all(color: AppColors.outline),
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: AppRadius.lgAll,
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.04),
@@ -254,7 +252,7 @@ class _MenuCard extends StatelessWidget {
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
                 color: AppColors.accentRed.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: AppRadius.mdAll,
               ),
               child: Icon(icon, color: AppColors.accentRed, size: 24),
             ),
@@ -262,14 +260,14 @@ class _MenuCard extends StatelessWidget {
             Expanded(
               child: Text(
                 title,
-                style: GoogleFonts.poppins(
-                  fontSize: 15,
+                style: context.text.bodyLarge.copyWith(
                   fontWeight: FontWeight.w600,
                   color: AppColors.textPrimary,
                 ),
               ),
             ),
-            Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey[400]),
+            Icon(Icons.arrow_forward_ios,
+                size: 16, color: AppColors.textSubtle),
           ],
         ),
       ),

@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../models/booking_draft.dart';
 import '../../models/garage_service.dart';
+import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_typography.dart';
+import '../../widgets/app_pressable.dart';
+import '../../widgets/app_card_hero.dart';
 
 class ServiceDetailScreen extends StatelessWidget {
   const ServiceDetailScreen({super.key, required this.service});
@@ -27,68 +30,69 @@ class ServiceDetailScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
           children: [
-            Container(
-              height: 190,
-              decoration: BoxDecoration(
+            AppCardHero(
+                tag: 'service-${item.name}',
                 color: AppColors.darkNavy,
-                borderRadius: BorderRadius.circular(22),
-              ),
-              child: Stack(
-                children: [
-                  Positioned(
-                    right: 20,
-                    top: 15,
-                    child: Icon(
-                      item.icon,
-                      size: 150,
-                      color: Colors.white.withValues(alpha: 0.09),
-                    ),
+                borderRadius: AppRadius.xlAll,
+                child: Container(
+                  height: 190,
+                  decoration: BoxDecoration(
+                    color: AppColors.darkNavy,
+                    borderRadius: AppRadius.xlAll,
                   ),
-                  Padding(
-                    padding: const EdgeInsets.all(22),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 11,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.accentRed,
-                            borderRadius: BorderRadius.circular(30),
-                          ),
-                          child: Text(
-                            item.group,
-                            style: GoogleFonts.poppins(
-                              fontSize: 10,
-                              color: Colors.white,
-                              fontWeight: FontWeight.w600,
+                  child: Stack(
+                    children: [
+                      Positioned(
+                        right: 20,
+                        top: 15,
+                        child: Icon(
+                          item.icon,
+                          size: 150,
+                          color: Colors.white.withValues(alpha: 0.09),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.all(22),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 11,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.accentRed,
+                                borderRadius: AppRadius.pillAll,
+                              ),
+                              child: Text(
+                                item.group,
+                                style: context.text.caption.copyWith(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
                             ),
-                          ),
+                            const SizedBox(height: 13),
+                            Text(
+                              item.name,
+                              style: context.text.titleLarge.copyWith(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w700,
+                                height: 1.25,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 13),
-                        Text(
-                          item.name,
-                          style: GoogleFonts.poppins(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 21,
-                            height: 1.25,
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-            ),
+                )),
             const SizedBox(height: 22),
             Text(
               'Tentang layanan',
-              style: GoogleFonts.poppins(
-                fontSize: 16,
+              style: context.text.bodyLarge.copyWith(
                 fontWeight: FontWeight.w700,
                 color: AppColors.textPrimary,
               ),
@@ -96,8 +100,7 @@ class ServiceDetailScreen extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               item.description,
-              style: GoogleFonts.poppins(
-                fontSize: 13,
+              style: context.text.body.copyWith(
                 height: 1.65,
                 color: AppColors.textMuted,
               ),
@@ -108,7 +111,7 @@ class ServiceDetailScreen extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.white,
                 border: Border.all(color: AppColors.outline),
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: AppRadius.lgAll,
               ),
               child: Row(
                 children: [
@@ -123,15 +126,13 @@ class ServiceDetailScreen extends StatelessWidget {
                       children: [
                         Text(
                           'Harga mulai',
-                          style: GoogleFonts.poppins(
-                            fontSize: 11,
+                          style: context.text.small.copyWith(
                             color: AppColors.textMuted,
                           ),
                         ),
                         Text(
                           item.priceLabel,
-                          style: GoogleFonts.poppins(
-                            fontSize: 15,
+                          style: context.text.bodyLarge.copyWith(
                             fontWeight: FontWeight.w700,
                             color: AppColors.textPrimary,
                           ),
@@ -146,8 +147,7 @@ class ServiceDetailScreen extends StatelessWidget {
               const SizedBox(height: 10),
               Text(
                 item.priceNote!,
-                style: GoogleFonts.poppins(
-                  fontSize: 11,
+                style: context.text.small.copyWith(
                   color: AppColors.textMuted,
                   height: 1.5,
                 ),
@@ -157,8 +157,7 @@ class ServiceDetailScreen extends StatelessWidget {
               const SizedBox(height: 20),
               Text(
                 'Pilihan layanan',
-                style: GoogleFonts.poppins(
-                  fontSize: 14,
+                style: context.text.body.copyWith(
                   fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary,
                 ),
@@ -173,14 +172,15 @@ class ServiceDetailScreen extends StatelessWidget {
               ),
             ],
             const SizedBox(height: 26),
-            FilledButton.icon(
+            AppPressable(
+                child: FilledButton.icon(
               onPressed: () => context.pushNamed(
-                'bookingService',
+                'bookingVehicle',
                 extra: BookingDraft(serviceName: item.name),
               ),
               icon: const Icon(Icons.calendar_month_rounded),
               label: const Text('Booking layanan ini'),
-            ),
+            )),
           ],
         ),
       ),

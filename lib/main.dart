@@ -2,12 +2,15 @@ import 'core/config/firebase_backend.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'core/theme/app_theme.dart';
 import 'core/router/app_router.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Poppins ships in assets/google_fonts; never swap fonts in after a download.
+  GoogleFonts.config.allowRuntimeFetching = false;
 
   await initializeDateFormatting('id_ID');
 
@@ -83,38 +86,52 @@ class AutoGarageApp extends StatelessWidget {
       title: '201 Auto Garage',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
-      builder: (context, child) {
-        final path = appRouter.routeInformationProvider.value.uri.path;
-        final isDarkScreen = path.startsWith('/admin') ||
-            {
-              '/splash',
-              '/onboarding',
-              '/sign-in',
-              '/sign-up',
-              '/verify-email',
-              '/forgot-password',
-              '/complete-profile',
-              '/admin-login',
-            }.contains(path);
-        final systemUiStyle = isDarkScreen
-            ? SystemUiOverlayStyle.light.copyWith(
-                statusBarColor: Colors.transparent,
-                systemNavigationBarColor: path.startsWith('/admin')
-                    ? const Color(0xFF0F172A)
-                    : const Color(0xFF0B0E13),
-                systemNavigationBarIconBrightness: Brightness.light,
-              )
-            : SystemUiOverlayStyle.dark.copyWith(
-                statusBarColor: Colors.transparent,
-                systemNavigationBarColor: const Color(0xFFF6F7F9),
-                systemNavigationBarIconBrightness: Brightness.dark,
-              );
-        return AnnotatedRegion<SystemUiOverlayStyle>(
-          value: systemUiStyle,
-          child: child ?? const SizedBox.shrink(),
-        );
-      },
+      // Warna ikon status bar (jam, baterai) mengikuti halaman yang tampil.
+      // Didengarkan dari router supaya ikut berubah setiap pindah halaman,
+      // bukan hanya saat aplikasi pertama dibuka.
+      builder: (context, child) => ListenableBuilder(
+        listenable: appRouter.routerDelegate,
+        builder: (context, _) => AnnotatedRegion<SystemUiOverlayStyle>(
+          value: systemUiStyleFor(
+              appRouter.routerDelegate.currentConfiguration.uri.path),
+          // Honour the phone's font size, but cap it so fixed-size cards and
+          // buttons keep their text inside them.
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.3,
+            child: child ?? const SizedBox.shrink(),
+          ),
+        ),
+      ),
       routerConfig: appRouter,
     );
   }
+}
+
+const _darkScreens = {
+  '/splash',
+  '/onboarding',
+  '/sign-in',
+  '/sign-up',
+  '/verify-email',
+  '/forgot-password',
+  '/complete-profile',
+  '/admin-login',
+};
+
+/// Ikon status bar putih untuk layar gelap, hitam untuk layar terang.
+SystemUiOverlayStyle systemUiStyleFor(String path) {
+  final isAdmin = path.startsWith('/admin');
+  if (isAdmin || _darkScreens.contains(path)) {
+    return SystemUiOverlayStyle.light.copyWith(
+      statusBarColor: Colors.transparent,
+      systemNavigationBarColor:
+          isAdmin ? const Color(0xFF0F172A) : const Color(0xFF0B0E13),
+      systemNavigationBarIconBrightness: Brightness.light,
+    );
+  }
+  return SystemUiOverlayStyle.dark.copyWith(
+    statusBarColor: Colors.transparent,
+    systemNavigationBarColor: const Color(0xFFF6F7F9),
+    systemNavigationBarIconBrightness: Brightness.dark,
+  );
 }

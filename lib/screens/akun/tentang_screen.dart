@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_typography.dart';
 
 class TentangScreen extends StatelessWidget {
   const TentangScreen({super.key});
@@ -16,7 +17,9 @@ class TentangScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      canPop: false,
+      // Ada halaman di bawah: biarkan sistem yang pop, agar swipe back iOS
+      // dan gesture back Android jalan. Tanpa itu, handler memakai fallback.
+      canPop: Navigator.canPop(context),
       onPopInvokedWithResult: (bool didPop, Object? result) {
         if (!didPop) {
           _handleBack(context);
@@ -46,17 +49,17 @@ class TentangScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 24),
                   Text('201 Auto Garage',
-                      style: GoogleFonts.poppins(
-                          fontSize: 28, fontWeight: FontWeight.bold)),
+                      style: context.text.display
+                          .copyWith(fontWeight: FontWeight.bold)),
                   const SizedBox(height: 8),
                   Text('Versi 1.0.0',
-                      style: GoogleFonts.poppins(
-                          fontSize: 16, color: Colors.grey[600])),
+                      style: context.text.bodyLarge
+                          .copyWith(color: AppColors.textMuted)),
                   const SizedBox(height: 24),
                   Text(
                       'Aplikasi booking servis kendaraan terpercaya dan mudah digunakan.',
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.poppins(fontSize: 14)),
+                      style: context.text.body),
                 ],
               ),
             ),
