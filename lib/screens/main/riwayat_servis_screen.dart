@@ -1,13 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../core/theme/app_colors.dart';
 import '../../models/booking_model.dart';
 import '../../services/booking_service.dart';
+import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_typography.dart';
+import '../../widgets/app_states.dart';
+import '../../widgets/app_fade_in.dart';
+import '../../core/theme/app_haptics.dart';
+import '../../widgets/app_refresh.dart';
+import '../../widgets/app_card_hero.dart';
 
 class RiwayatServisScreen extends StatefulWidget {
-  const RiwayatServisScreen({super.key});
+  const RiwayatServisScreen({super.key, this.bookingsStream});
+
+  /// Untuk tes; null berarti data langsung dari Firestore.
+  final Stream<List<BookingModel>>? bookingsStream;
 
   @override
   State<RiwayatServisScreen> createState() => _RiwayatServisScreenState();
@@ -43,8 +52,7 @@ class _RiwayatServisScreenState extends State<RiwayatServisScreen> {
                 children: [
                   Text(
                     'Riwayat Servis',
-                    style: GoogleFonts.poppins(
-                      fontSize: 22,
+                    style: context.text.titleLarge.copyWith(
                       fontWeight: FontWeight.w700,
                       color: AppColors.textPrimary,
                     ),
@@ -52,8 +60,7 @@ class _RiwayatServisScreenState extends State<RiwayatServisScreen> {
                   const SizedBox(height: 2),
                   Text(
                     'Histori pengerjaan dan transaksi servis kendaraan Anda',
-                    style: GoogleFonts.poppins(
-                      fontSize: 12,
+                    style: context.text.small.copyWith(
                       color: AppColors.textMuted,
                     ),
                   ),
@@ -63,7 +70,7 @@ class _RiwayatServisScreenState extends State<RiwayatServisScreen> {
                     decoration: BoxDecoration(
                       color: AppColors.cardBg,
                       border: Border.all(color: AppColors.outline),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: AppRadius.mdAll,
                     ),
                     child: TextField(
                       controller: _searchController,
@@ -73,8 +80,7 @@ class _RiwayatServisScreenState extends State<RiwayatServisScreen> {
                       ),
                       decoration: InputDecoration(
                         hintText: 'Cari layanan, mobil, atau ID...',
-                        hintStyle: GoogleFonts.poppins(
-                          fontSize: 12,
+                        hintStyle: context.text.small.copyWith(
                           color: AppColors.textMuted,
                         ),
                         border: InputBorder.none,
@@ -101,7 +107,9 @@ class _RiwayatServisScreenState extends State<RiwayatServisScreen> {
 
             Container(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-              child: Row(
+              // Wrap: chip turun ke baris berikutnya bila teks diperbesar.
+              child: Wrap(
+                runSpacing: 8,
                 children: [
                   'Semua',
                   BookingStatus.completed,
@@ -114,14 +122,14 @@ class _RiwayatServisScreenState extends State<RiwayatServisScreen> {
                       label: Text(filter),
                       selected: isSelected,
                       selectedColor: AppColors.accentRed,
-                      labelStyle: GoogleFonts.poppins(
-                        fontSize: 12,
+                      labelStyle: context.text.small.copyWith(
                         fontWeight:
                             isSelected ? FontWeight.bold : FontWeight.normal,
                         color: isSelected ? Colors.white : AppColors.textMuted,
                       ),
                       onSelected: (selected) {
                         if (selected) {
+                          AppHaptics.selection();
                           setState(() => _selectedFilter = filter);
                         }
                       },
@@ -133,205 +141,226 @@ class _RiwayatServisScreenState extends State<RiwayatServisScreen> {
 
             // Stream History List
             Expanded(
-              child: StreamBuilder<List<BookingModel>>(
-                stream: BookingService.instance.streamBookingHistory(),
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Center(
-                      child: CircularProgressIndicator(
-                        color: AppColors.accentRed,
-                      ),
-                    );
-                  }
+              child: AppRefresh(
+                  builder: (_) => StreamBuilder<List<BookingModel>>(
+                        stream: widget.bookingsStream ??
+                            BookingService.instance.streamBookingHistory(),
+                        builder: (context, snapshot) {
+                          if (snapshot.connectionState ==
+                              ConnectionState.waiting) {
+                            return const AppSkeletonList(
+                                itemHeight: 110,
+                                padding: EdgeInsets.symmetric(horizontal: 20));
+                          }
 
-                  if (snapshot.hasError) {
-                    return Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(24.0),
-                        child: Text(
-                          'Gagal memuat riwayat servis: ${snapshot.error}',
-                          textAlign: TextAlign.center,
-                          style: GoogleFonts.poppins(
-                            fontSize: 13,
-                            color: Colors.red[700],
-                          ),
-                        ),
-                      ),
-                    );
-                  }
+                          if (snapshot.hasError) {
+                            return const AppErrorState(
+                                title: 'Riwayat servis gagal dimuat');
+                          }
 
-                  var historyList = snapshot.data ?? [];
+                          var historyList = snapshot.data ?? [];
 
-                  // Apply Filter Chips
-                  if (_selectedFilter != 'Semua') {
-                    historyList = historyList
-                        .where((item) => item.status == _selectedFilter)
-                        .toList();
-                  }
+                          // Apply Filter Chips
+                          if (_selectedFilter != 'Semua') {
+                            historyList = historyList
+                                .where((item) => item.status == _selectedFilter)
+                                .toList();
+                          }
 
-                  // Apply Search Query
-                  if (_searchQuery.isNotEmpty) {
-                    historyList = historyList.where((item) {
-                      final service = item.serviceName.toLowerCase();
-                      final serviceOption =
-                          item.serviceOption?.toLowerCase() ?? '';
-                      final vehicle = item.vehicleName.toLowerCase();
-                      final plat = item.vehiclePlat.toLowerCase();
-                      final id = item.id.toLowerCase();
-                      return service.contains(_searchQuery) ||
-                          serviceOption.contains(_searchQuery) ||
-                          vehicle.contains(_searchQuery) ||
-                          plat.contains(_searchQuery) ||
-                          id.contains(_searchQuery);
-                    }).toList();
-                  }
+                          // Apply Search Query
+                          if (_searchQuery.isNotEmpty) {
+                            historyList = historyList.where((item) {
+                              final service = item.serviceName.toLowerCase();
+                              final serviceOption =
+                                  item.serviceOption?.toLowerCase() ?? '';
+                              final vehicle = item.vehicleName.toLowerCase();
+                              final plat = item.vehiclePlat.toLowerCase();
+                              final id = item.id.toLowerCase();
+                              return service.contains(_searchQuery) ||
+                                  serviceOption.contains(_searchQuery) ||
+                                  vehicle.contains(_searchQuery) ||
+                                  plat.contains(_searchQuery) ||
+                                  id.contains(_searchQuery);
+                            }).toList();
+                          }
 
-                  if (historyList.isEmpty) {
-                    return Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.history_toggle_off,
-                              size: 60, color: Colors.grey[400]),
-                          const SizedBox(height: 12),
-                          Text(
-                            _searchQuery.isNotEmpty
-                                ? 'Tidak Ada Riwayat Sesuai Pencarian'
-                                : 'Belum Ada Riwayat Servis',
-                            style: GoogleFonts.poppins(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              color: const Color(0xFF64748B),
+                          if (historyList.isEmpty) {
+                            return AppEmptyState(
+                                icon: Icons.history_toggle_off,
+                                title: _searchQuery.isNotEmpty
+                                    ? 'Tidak Ada Hasil'
+                                    : 'Belum Ada Riwayat Servis',
+                                message: _searchQuery.isNotEmpty
+                                    ? 'Coba kata kunci lain.'
+                                    : 'Servis yang sudah selesai akan tampil di sini.');
+                          }
+
+                          return ListView.separated(
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                            itemCount: historyList.length,
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(height: 12),
+                            itemBuilder: (context, index) => AppFadeIn(
+                              index: index,
+                              child: (() {
+                                final item = historyList[index];
+                                final formattedDate =
+                                    dateFormat.format(item.bookingDate);
+                                final isSuccess =
+                                    item.status == BookingStatus.completed;
+
+                                return InkWell(
+                                  onTap: () => context
+                                      .pushNamed('historyDetail', extra: item),
+                                  borderRadius: AppRadius.lgAll,
+                                  child: AppCardHero(
+                                      tag: 'booking-${item.id}',
+                                      color: AppColors.cardBg,
+                                      borderRadius: AppRadius.lgAll,
+                                      child: Container(
+                                        padding: const EdgeInsets.all(18),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.cardBg,
+                                          border: Border.all(
+                                              color: AppColors.outline),
+                                          borderRadius: AppRadius.lgAll,
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: Colors.black
+                                                  .withValues(alpha: 0.04),
+                                              blurRadius: 10,
+                                              offset: const Offset(0, 2),
+                                            ),
+                                          ],
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Row(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment
+                                                      .spaceBetween,
+                                              children: [
+                                                Expanded(
+                                                    child: Text(
+                                                  formattedDate,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: context.text.body
+                                                      .copyWith(
+                                                    fontWeight: FontWeight.w600,
+                                                    color: AppColors.textMuted,
+                                                  ),
+                                                )),
+                                                const SizedBox(width: 8),
+                                                Container(
+                                                  padding: const EdgeInsets
+                                                      .symmetric(
+                                                      horizontal: 10,
+                                                      vertical: 4),
+                                                  decoration: BoxDecoration(
+                                                    color: (isSuccess
+                                                            ? AppColors.success
+                                                            : AppColors
+                                                                .accentRed)
+                                                        .withValues(alpha: 0.1),
+                                                    borderRadius:
+                                                        AppRadius.smAll,
+                                                  ),
+                                                  child: Text(
+                                                    item.status,
+                                                    style: context.text.small
+                                                        .copyWith(
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                      color: isSuccess
+                                                          ? AppColors.success
+                                                          : AppColors.accentRed,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 12),
+                                            Row(
+                                              children: [
+                                                Container(
+                                                  padding:
+                                                      const EdgeInsets.all(10),
+                                                  decoration: BoxDecoration(
+                                                    color: AppColors.primary
+                                                        .withValues(alpha: 0.1),
+                                                    borderRadius:
+                                                        AppRadius.mdAll,
+                                                  ),
+                                                  child: const Icon(
+                                                    Icons.build_circle,
+                                                    color: AppColors.primary,
+                                                    size: 24,
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 14),
+                                                Expanded(
+                                                  child: Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    children: [
+                                                      Text(
+                                                        '${item.serviceName}${item.serviceOption == null ? '' : ' • ${item.serviceOption}'} - ${item.vehicleName}',
+                                                        style: context.text.body
+                                                            .copyWith(
+                                                          fontWeight:
+                                                              FontWeight.w600,
+                                                          color: AppColors
+                                                              .textPrimary,
+                                                        ),
+                                                      ),
+                                                      Text(
+                                                        'Plat ${item.vehiclePlat}',
+                                                        style: context
+                                                            .text.small
+                                                            .copyWith(
+                                                          color: AppColors
+                                                              .textMuted,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 8),
+                                                // Nominal besar mengecil, bukan
+                                                // mendorong kartu meluap.
+                                                Flexible(
+                                                  child: FittedBox(
+                                                    fit: BoxFit.scaleDown,
+                                                    child: Text(
+                                                      currencyFormat.format(
+                                                          item.estimatedCost),
+                                                      style: context
+                                                          .text.bodyLarge
+                                                          .copyWith(
+                                                        fontWeight:
+                                                            FontWeight.bold,
+                                                        color:
+                                                            AppColors.primary,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ],
+                                        ),
+                                      )),
+                                );
+                              })(),
                             ),
-                          ),
-                        ],
-                      ),
-                    );
-                  }
-
-                  return ListView.separated(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    itemCount: historyList.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 12),
-                    itemBuilder: (context, index) {
-                      final item = historyList[index];
-                      final formattedDate = dateFormat.format(item.bookingDate);
-                      final isSuccess = item.status == BookingStatus.completed;
-
-                      return InkWell(
-                        onTap: () =>
-                            context.goNamed('historyDetail', extra: item),
-                        borderRadius: BorderRadius.circular(16),
-                        child: Container(
-                          padding: const EdgeInsets.all(18),
-                          decoration: BoxDecoration(
-                            color: AppColors.cardBg,
-                            border: Border.all(color: AppColors.outline),
-                            borderRadius: BorderRadius.circular(16),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.04),
-                                blurRadius: 10,
-                                offset: const Offset(0, 2),
-                              ),
-                            ],
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    formattedDate,
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                      color: const Color(0xFF64748B),
-                                    ),
-                                  ),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 10, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      color: (isSuccess
-                                              ? const Color(0xFF10B981)
-                                              : AppColors.accentRed)
-                                          .withValues(alpha: 0.1),
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: Text(
-                                      item.status,
-                                      style: GoogleFonts.poppins(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w600,
-                                        color: isSuccess
-                                            ? const Color(0xFF10B981)
-                                            : AppColors.accentRed,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 12),
-                              Row(
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.all(10),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFFF3B45)
-                                          .withValues(alpha: 0.1),
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    child: const Icon(
-                                      Icons.build_circle,
-                                      color: Color(0xFFFF3B45),
-                                      size: 24,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 14),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          '${item.serviceName}${item.serviceOption == null ? '' : ' • ${item.serviceOption}'} - ${item.vehicleName}',
-                                          style: GoogleFonts.poppins(
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.w600,
-                                            color: AppColors.textPrimary,
-                                          ),
-                                        ),
-                                        Text(
-                                          'Booking ${item.id}',
-                                          style: GoogleFonts.poppins(
-                                            fontSize: 12,
-                                            color: AppColors.textMuted,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  Text(
-                                    currencyFormat.format(item.estimatedCost),
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.bold,
-                                      color: const Color(0xFFFF3B45),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  );
-                },
-              ),
+                          );
+                        },
+                      )),
             ),
           ],
         ),

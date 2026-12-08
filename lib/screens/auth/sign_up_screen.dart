@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../services/auth_service.dart';
 import 'auth_visuals.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_typography.dart';
+import '../../core/utils/friendly_error.dart';
 
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key});
@@ -59,12 +62,10 @@ class _SignUpScreenState extends State<SignUpScreen> {
         context.goNamed(verified ? 'completeProfile' : 'verifyEmail');
       }
     } on FirebaseAuthException catch (e) {
-      String msg = 'Registrasi gagal';
-      if (e.code == 'email-already-in-use') msg = 'Email sudah terdaftar';
-      if (e.code == 'weak-password') msg = 'Password terlalu lemah';
+      final msg = friendlyError(e, fallback: 'Pendaftaran gagal. Coba lagi.');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(msg), backgroundColor: Colors.red),
+          SnackBar(content: Text(msg), backgroundColor: AppColors.danger),
         );
       }
     } catch (error, stackTrace) {
@@ -85,16 +86,18 @@ class _SignUpScreenState extends State<SignUpScreen> {
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      canPop: false,
+      // Ada halaman di bawah: biarkan sistem yang pop, agar swipe back iOS
+      // dan gesture back Android jalan. Tanpa itu, handler memakai fallback.
+      canPop: Navigator.canPop(context),
       onPopInvokedWithResult: (bool didPop, Object? result) {
         if (!didPop) {
           _handleBack();
         }
       },
       child: Scaffold(
-        backgroundColor: Color(0xFF0B0E13),
+        backgroundColor: AppColors.authBg,
         appBar: AppBar(
-          backgroundColor: Color(0xFF0B0E13),
+          backgroundColor: AppColors.authBg,
           elevation: 0,
           leading: IconButton(
             icon: const Icon(Icons.arrow_back, color: authInk),
@@ -115,8 +118,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     Text(
                       'Create Account',
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.poppins(
-                        fontSize: 24,
+                      style: context.text.headline.copyWith(
                         fontWeight: FontWeight.w700,
                         color: authInk,
                         letterSpacing: -0.7,
@@ -126,8 +128,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     Text(
                       'Daftar untuk melanjutkan pemesanan',
                       textAlign: TextAlign.center,
-                      style:
-                          GoogleFonts.poppins(fontSize: 14, color: authMuted),
+                      style: context.text.body.copyWith(color: authMuted),
                     ),
                     const SizedBox(height: 32),
 
@@ -180,8 +181,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                               child: CircularProgressIndicator(
                                   strokeWidth: 2, color: Colors.white),
                             )
-                          : Text('Sign Up',
-                              style: GoogleFonts.poppins(fontSize: 16)),
+                          : Text('Sign Up', style: context.text.bodyLarge),
                     ),
                     const SizedBox(height: 20),
 
@@ -190,16 +190,14 @@ class _SignUpScreenState extends State<SignUpScreen> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Text('Sudah punya akun? ',
-                            style: GoogleFonts.poppins(
-                                fontSize: 14, color: authInk)),
+                            style: context.text.body.copyWith(color: authInk)),
                         GestureDetector(
                           onTap: _handleBack,
                           child: Text(
                             'Sign in',
-                            style: GoogleFonts.poppins(
-                              fontSize: 14,
+                            style: context.text.body.copyWith(
                               fontWeight: FontWeight.w600,
-                              color: const Color(0xFFFF3B45),
+                              color: AppColors.primary,
                             ),
                           ),
                         ),
@@ -229,14 +227,13 @@ class _SignUpScreenState extends State<SignUpScreen> {
       obscureText: obscure,
       enabled: !_isLoading,
       keyboardType: keyboardType,
-      style: GoogleFonts.poppins(fontSize: 14, color: authInk),
+      style: context.text.body.copyWith(color: authInk),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle:
-            GoogleFonts.poppins(fontSize: 14, color: const Color(0xFFADB0BF)),
+        hintStyle: context.text.body.copyWith(color: authMuted),
         filled: true,
-        fillColor: const Color(0xFFF0F0F6),
-        prefixIcon: Icon(icon, size: 23, color: const Color(0xFFC5C7D2)),
+        fillColor: authInputBg,
+        prefixIcon: Icon(icon, size: 23, color: authMuted),
         prefixIconConstraints: const BoxConstraints(minWidth: 54),
         suffixIcon: onToggleObscure != null
             ? IconButton(
@@ -245,7 +242,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   obscure
                       ? Icons.visibility_outlined
                       : Icons.visibility_off_outlined,
-                  color: const Color(0xFFC5C7D2),
+                  color: authMuted,
                   size: 23,
                 ),
               )
@@ -253,14 +250,12 @@ class _SignUpScreenState extends State<SignUpScreen> {
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
         border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(11),
-            borderSide: BorderSide.none),
+            borderRadius: AppRadius.mdAll, borderSide: BorderSide.none),
         enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(11),
-            borderSide: BorderSide.none),
+            borderRadius: AppRadius.mdAll, borderSide: BorderSide.none),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(11),
-          borderSide: const BorderSide(color: Color(0xFF6678CB)),
+          borderRadius: AppRadius.mdAll,
+          borderSide: const BorderSide(color: AppColors.primary),
         ),
       ),
     );

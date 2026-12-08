@@ -1,3 +1,5 @@
+import '../core/utils/data_parse.dart';
+
 class VehicleModel {
   final String id;
   final String userId;
@@ -17,17 +19,23 @@ class VehicleModel {
     required this.kilometer,
   });
 
-  String get fullName => '$brand $model ($year)';
+  String get fullName {
+    final name = '$brand $model'.trim();
+    final label = name.isEmpty ? 'Kendaraan' : name;
+    return year > 0 ? '$label ($year)' : label;
+  }
 
+  /// Kolom yang hilang dibiarkan kosong, bukan diisi contoh seperti
+  /// "Toyota Avanza", supaya data rusak tidak tampil sebagai data asli.
   factory VehicleModel.fromMap(Map<String, dynamic> data, String id) {
     return VehicleModel(
       id: id,
-      userId: data['userId'] ?? '',
-      brand: data['brand'] ?? 'Toyota',
-      model: data['model'] ?? 'Avanza',
-      platNumber: data['platNumber'] ?? 'B 1234 AG',
-      year: data['year'] ?? 2020,
-      kilometer: data['kilometer'] ?? 35000,
+      userId: asString(data['userId']),
+      brand: asString(data['brand']),
+      model: asString(data['model']),
+      platNumber: asString(data['platNumber'], fallback: '-'),
+      year: asInt(data['year']).clamp(0, 2100),
+      kilometer: asInt(data['kilometer']).clamp(0, 9999999),
     );
   }
 

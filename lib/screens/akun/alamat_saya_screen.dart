@@ -4,10 +4,17 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/config/firebase_backend.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_typography.dart';
+import '../../widgets/app_states.dart';
+import '../../core/theme/app_haptics.dart';
+import '../../widgets/app_pressable.dart';
+import '../../core/utils/friendly_error.dart';
+import '../../widgets/app_refresh.dart';
+import '../../widgets/app_confirm_sheet.dart';
 
 class SavedAddressItem {
   final String id;
@@ -238,9 +245,10 @@ class _AlamatSayaScreenState extends State<AlamatSayaScreen> {
     }
   }
 
-  Future<void> _loadAddresses() async {
+  /// [silent] untuk tarik-segarkan: daftar lama tetap tampil selama memuat.
+  Future<void> _loadAddresses({bool silent = false}) async {
     setState(() {
-      _isLoading = true;
+      if (!silent) _isLoading = true;
       _loadError = null;
     });
     final uid = _userId;
@@ -263,7 +271,8 @@ class _AlamatSayaScreenState extends State<AlamatSayaScreen> {
       if (mounted) {
         setState(() {
           _isLoading = false;
-          _loadError = 'Gagal memuat alamat dari server: $error';
+          _loadError = friendlyError(error,
+              fallback: 'Alamat belum bisa dimuat. Coba lagi.');
         });
       }
     }
@@ -294,7 +303,9 @@ class _AlamatSayaScreenState extends State<AlamatSayaScreen> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Gagal menyimpan alamat: $error')),
+          SnackBar(
+              content: Text(friendlyError(error,
+                  fallback: 'Alamat belum tersimpan. Coba lagi.'))),
         );
       }
     }
@@ -302,24 +313,15 @@ class _AlamatSayaScreenState extends State<AlamatSayaScreen> {
 
   Future<void> _deleteAddress(int index) async {
     final target = _addresses[index];
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Hapus alamat?'),
-        content: Text('Alamat "${target.label}" akan dihapus dari akun Anda.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Batal'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Hapus'),
-          ),
-        ],
-      ),
+    final confirmed = await showAppConfirmSheet(
+      context,
+      title: 'Hapus alamat?',
+      message: 'Alamat "${target.label}" akan dihapus dari akun Anda.',
+      confirmLabel: 'Hapus alamat',
+      destructive: true,
     );
     if (confirmed != true || !mounted) return;
+    AppHaptics.destructive();
     final uid = _userId;
     if (uid == null) return;
 
@@ -329,7 +331,9 @@ class _AlamatSayaScreenState extends State<AlamatSayaScreen> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Gagal menghapus alamat: $error')),
+          SnackBar(
+              content: Text(friendlyError(error,
+                  fallback: 'Alamat belum terhapus. Coba lagi.'))),
         );
       }
     }
@@ -346,7 +350,9 @@ class _AlamatSayaScreenState extends State<AlamatSayaScreen> {
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      canPop: false,
+      // Ada halaman di bawah: biarkan sistem yang pop, agar swipe back iOS
+      // dan gesture back Android jalan. Tanpa itu, handler memakai fallback.
+      canPop: Navigator.canPop(context),
       onPopInvokedWithResult: (bool didPop, Object? result) {
         if (!didPop) _handleBack();
       },
@@ -358,10 +364,16 @@ class _AlamatSayaScreenState extends State<AlamatSayaScreen> {
             onPressed: _handleBack,
           ),
         ),
-        body: _buildBody(),
+        body: SafeArea(
+          top: false,
+          child: AppRefresh(
+            onRefresh: () => _loadAddresses(silent: true),
+            builder: (_) => _buildBody(),
+          ),
+        ),
         floatingActionButton: FloatingActionButton(
           onPressed: _isLoading ? null : () => _editAddress(),
-          backgroundColor: const Color(0xFFFF3B45),
+          backgroundColor: AppColors.primary,
           child: const Icon(Icons.add, color: Colors.white),
         ),
       ),
@@ -370,49 +382,20 @@ class _AlamatSayaScreenState extends State<AlamatSayaScreen> {
 
   Widget _buildBody() {
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return const AppSkeletonList();
     }
     if (_loadError != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(_loadError!, textAlign: TextAlign.center),
-              const SizedBox(height: 12),
-              TextButton(
-                onPressed: _loadAddresses,
-                child: const Text('Coba lagi'),
-              ),
-            ],
-          ),
-        ),
-      );
+      return AppErrorState(
+          title: 'Alamat gagal dimuat',
+          message: _loadError!,
+          onRetry: () => _loadAddresses());
     }
     if (_addresses.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.location_on_outlined, size: 48),
-              const SizedBox(height: 12),
-              Text(
-                'Belum ada alamat tersimpan',
-                style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Tambahkan alamat untuk disinkronkan di semua perangkat Anda.',
-                textAlign: TextAlign.center,
-                style: GoogleFonts.poppins(fontSize: 12),
-              ),
-            ],
-          ),
-        ),
-      );
+      return const AppEmptyState(
+          icon: Icons.location_on_outlined,
+          title: 'Belum ada alamat tersimpan',
+          message:
+              'Tambahkan alamat untuk disinkronkan di semua perangkat Anda.');
     }
 
     return ListView(
@@ -420,7 +403,7 @@ class _AlamatSayaScreenState extends State<AlamatSayaScreen> {
       children: [
         Text(
           'Alamat tersinkron otomatis dengan akun Anda.',
-          style: GoogleFonts.poppins(fontSize: 12, color: Colors.black54),
+          style: context.text.small.copyWith(color: Colors.black54),
         ),
         const SizedBox(height: 8),
         for (var index = 0; index < _addresses.length; index++)
@@ -457,16 +440,16 @@ class _AddressCard extends StatelessWidget {
     return Card(
       child: ListTile(
         leading: const CircleAvatar(
-          backgroundColor: Color(0xFFFF3B45),
+          backgroundColor: AppColors.primary,
           child: Icon(Icons.location_on, color: Colors.white),
         ),
         title: Text(
           address.label,
-          style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
+          style: context.text.body.copyWith(fontWeight: FontWeight.w600),
         ),
         subtitle: Text(
           address.fullAddress,
-          style: GoogleFonts.poppins(fontSize: 12),
+          style: context.text.small,
         ),
         trailing: Wrap(
           children: [
@@ -549,7 +532,8 @@ class _AddressEditorDialogState extends State<_AddressEditorDialog> {
           onPressed: () => Navigator.pop(context),
           child: const Text('Batal'),
         ),
-        FilledButton(
+        AppPressable(
+            child: FilledButton(
           onPressed: () {
             if (!_formKey.currentState!.validate()) return;
             Navigator.pop(
@@ -561,7 +545,7 @@ class _AddressEditorDialogState extends State<_AddressEditorDialog> {
             );
           },
           child: const Text('Simpan'),
-        ),
+        )),
       ],
     );
   }

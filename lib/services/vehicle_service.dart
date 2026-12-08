@@ -2,6 +2,7 @@ import '../core/config/firebase_backend.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../models/vehicle_model.dart';
+import 'garage_diagnostics.dart';
 
 class VehicleService {
   static final VehicleService instance = VehicleService._internal();
@@ -22,9 +23,17 @@ class VehicleService {
         .where('userId', isEqualTo: uid)
         .snapshots()
         .map((snapshot) {
-      final list = snapshot.docs
-          .map((doc) => VehicleModel.fromMap(doc.data(), doc.id))
-          .toList();
+      final list = <VehicleModel>[];
+      for (final doc in snapshot.docs) {
+        try {
+          list.add(VehicleModel.fromMap(doc.data(), doc.id));
+        } catch (error) {
+          // Satu dokumen rusak dilewati; kendaraan lain tetap tampil.
+          GarageDiagnostics.log('vehicles.parseError', {
+            'type': error.runtimeType.toString(),
+          });
+        }
+      }
       list.sort((a, b) => b.year.compareTo(a.year));
       return list;
     });

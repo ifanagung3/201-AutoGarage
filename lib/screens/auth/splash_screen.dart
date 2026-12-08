@@ -2,10 +2,12 @@ import '../../core/config/firebase_backend.dart';
 import 'dart:async';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import '../../services/user_profile_service.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import '../../services/admin_access_service.dart';
 import 'auth_visuals.dart';
+import '../../core/theme/app_colors.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -44,8 +46,11 @@ class _SplashScreenState extends State<SplashScreen> {
 
       // User already signed in and verified — check role and redirect accordingly.
       final isAdmin = await AdminAccessService.instance.isCurrentUserAdmin();
+      final route = isAdmin
+          ? 'adminDashboard'
+          : await UserProfileService.customerHomeRoute(user.uid);
       if (!mounted) return;
-      context.goNamed(isAdmin ? 'adminDashboard' : 'home');
+      context.goNamed(route);
     } catch (_) {
       if (!mounted) return;
       context.goNamed('onboarding');
@@ -62,7 +67,7 @@ class _SplashScreenState extends State<SplashScreen> {
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.light,
         child: Scaffold(
-          backgroundColor: const Color(0xFF0B0E13),
+          backgroundColor: AppColors.authBg,
           body: Center(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -70,7 +75,7 @@ class _SplashScreenState extends State<SplashScreen> {
                 const SizedBox(
                   width: 190,
                   height: 190,
-                  child: ReferenceArtwork(logo: true),
+                  child: ReferenceArtwork(),
                 ),
               ],
             ),

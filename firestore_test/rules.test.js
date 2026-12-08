@@ -17,9 +17,17 @@ const {
   Timestamp,
   updateDoc,
   where,
+  writeBatch,
 } = require("firebase/firestore");
 
 const projectId = "demo-auto-garage";
+
+// Booking dates must be today..31 days ahead (WIB), so tests use a date
+// relative to now: YYYY-MM-DD in WIB, [daysAhead] days from today.
+function futureWibDay(daysAhead) {
+  const wib = new Date(Date.now() + 7 * 3600 * 1000 + daysAhead * 86400 * 1000);
+  return wib.toISOString().slice(0, 10);
+}
 let testEnv;
 
 const booking = (userId, status = "Menunggu") => ({
@@ -163,9 +171,20 @@ test("customers can access only their bookings and cancel without editing bookin
     ),
   );
   await assertFails(getDocs(collection(db, "bookings")));
-  await assertSucceeds(
-    setDoc(doc(db, "bookings", "booking-new"), booking("customer-1")),
-  );
+  const day = futureWibDay(7);
+  const newBatch = writeBatch(db);
+  newBatch.set(doc(db, "bookings", "booking-new"), {
+    ...booking("customer-1"),
+    bookingDate: new Date(`${day}T05:00:00Z`),
+    slotId: `${day}_09:00`,
+  });
+  newBatch.set(doc(db, "bookingSlots", `${day}_09:00`), {
+    bookingIds: ["booking-new"],
+  });
+  newBatch.update(doc(db, "users", "customer-1"), {
+    activeBookingIds: ["booking-new"],
+  });
+  await assertSucceeds(newBatch.commit());
   await assertFails(
     setDoc(doc(db, "bookings", "booking-spoof"), booking("customer-2")),
   );

@@ -7,6 +7,7 @@ import 'package:auto_garage_201/screens/admin/admin_dashboard_screen.dart';
 import 'package:auto_garage_201/screens/admin/admin_servis_screen.dart';
 import 'package:auto_garage_201/screens/admin/admin_estimasi_screen.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:auto_garage_201/services/booking_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -127,7 +128,8 @@ void main() {
         (tester) async {
       final stream = Stream<List<BookingModel>>.error(StateError('offline'));
       final Widget screen = switch (page) {
-        'dashboard' => AdminDashboardScreen(bookingsStream: stream),
+        'dashboard' => AdminDashboardScreen(
+            statsStream: Stream<DashboardStats>.error(StateError('offline'))),
         'servis' => AdminServisScreen(bookingsStream: stream),
         _ => AdminEstimasiScreen(bookingsStream: stream),
       };

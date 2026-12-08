@@ -1,9 +1,12 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../services/auth_service.dart';
 import '../../services/admin_access_service.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_typography.dart';
+import '../../widgets/app_pressable.dart';
 
 class AdminLoginScreen extends StatefulWidget {
   const AdminLoginScreen({super.key, this.authenticate});
@@ -24,7 +27,8 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
   String? _errorMessage;
 
   Future<bool> _authenticate(String email, String password) async {
-    final credential = await AuthService.instance.signInWithEmail(email, password);
+    final credential =
+        await AuthService.instance.signInWithEmail(email, password);
     final user = credential.user;
     if (user == null || !user.emailVerified) {
       await AuthService.instance.signOut();
@@ -86,7 +90,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0F172A),
+      backgroundColor: AppColors.adminNavy,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -115,10 +119,10 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                         child: Container(
                           padding: const EdgeInsets.all(6),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFF3B45),
+                            color: AppColors.primary,
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: const Color(0xFF0F172A),
+                              color: AppColors.adminNavy,
                               width: 2.5,
                             ),
                           ),
@@ -135,8 +139,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
 
                   Text(
                     'Portal Administrator',
-                    style: GoogleFonts.poppins(
-                      fontSize: 24,
+                    style: context.text.headline.copyWith(
                       fontWeight: FontWeight.bold,
                       color: Colors.white,
                     ),
@@ -144,9 +147,8 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                   const SizedBox(height: 6),
                   Text(
                     'Login khusus untuk pengelola 201 Auto Garage',
-                    style: GoogleFonts.poppins(
-                      fontSize: 13,
-                      color: const Color(0xFF94A3B8),
+                    style: context.text.body.copyWith(
+                      color: AppColors.textSubtle,
                     ),
                   ),
                   const SizedBox(height: 32),
@@ -156,20 +158,20 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: Colors.red.shade900.withValues(alpha: 0.3),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: Colors.red.shade700),
+                        color: AppColors.dangerDark.withValues(alpha: 0.3),
+                        borderRadius: AppRadius.mdAll,
+                        border: Border.all(color: AppColors.danger),
                       ),
                       child: Row(
                         children: [
                           const Icon(Icons.error_outline,
-                              color: Colors.redAccent, size: 20),
+                              color: AppColors.primary, size: 20),
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
                               _errorMessage!,
-                              style: GoogleFonts.poppins(
-                                  fontSize: 12, color: Colors.white),
+                              style: context.text.small
+                                  .copyWith(color: Colors.white),
                             ),
                           ),
                         ],
@@ -183,17 +185,17 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                     controller: _emailController,
                     enabled: !_isLoading,
                     keyboardType: TextInputType.emailAddress,
-                    style: GoogleFonts.poppins(color: Colors.white),
+                    style: context.text.body.copyWith(color: Colors.white),
                     decoration: InputDecoration(
                       labelText: 'Email Admin',
-                      labelStyle:
-                          GoogleFonts.poppins(color: const Color(0xFF94A3B8)),
+                      labelStyle: context.text.body
+                          .copyWith(color: AppColors.textSubtle),
                       prefixIcon: const Icon(Icons.email_outlined,
-                          color: Color(0xFFFF3B45)),
+                          color: AppColors.primary),
                       filled: true,
-                      fillColor: const Color(0xFF1E293B),
+                      fillColor: AppColors.adminSlate,
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: AppRadius.mdAll,
                         borderSide: BorderSide.none,
                       ),
                     ),
@@ -208,19 +210,19 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                     controller: _passwordController,
                     enabled: !_isLoading,
                     obscureText: _obscurePassword,
-                    style: GoogleFonts.poppins(color: Colors.white),
+                    style: context.text.body.copyWith(color: Colors.white),
                     decoration: InputDecoration(
                       labelText: 'Kata Sandi',
-                      labelStyle:
-                          GoogleFonts.poppins(color: const Color(0xFF94A3B8)),
+                      labelStyle: context.text.body
+                          .copyWith(color: AppColors.textSubtle),
                       prefixIcon: const Icon(Icons.lock_outline,
-                          color: Color(0xFFFF3B45)),
+                          color: AppColors.primary),
                       suffixIcon: IconButton(
                         icon: Icon(
                           _obscurePassword
                               ? Icons.visibility_outlined
                               : Icons.visibility_off_outlined,
-                          color: const Color(0xFF94A3B8),
+                          color: AppColors.textSubtle,
                         ),
                         onPressed: _isLoading
                             ? null
@@ -228,9 +230,9 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                                 () => _obscurePassword = !_obscurePassword),
                       ),
                       filled: true,
-                      fillColor: const Color(0xFF1E293B),
+                      fillColor: AppColors.adminSlate,
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: AppRadius.mdAll,
                         borderSide: BorderSide.none,
                       ),
                     ),
@@ -244,12 +246,13 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                   SizedBox(
                     width: double.infinity,
                     height: 52,
-                    child: ElevatedButton(
+                    child: AppPressable(
+                        child: ElevatedButton(
                       onPressed: _isLoading ? null : _handleAdminLogin,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFFF3B45),
+                        backgroundColor: AppColors.primary,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: AppRadius.mdAll,
                         ),
                       ),
                       child: _isLoading
@@ -263,13 +266,12 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                             )
                           : Text(
                               'Masuk Administrator',
-                              style: GoogleFonts.poppins(
-                                fontSize: 15,
+                              style: context.text.bodyLarge.copyWith(
                                 fontWeight: FontWeight.bold,
                                 color: Colors.white,
                               ),
                             ),
-                    ),
+                    )),
                   ),
                   const SizedBox(height: 20),
 
@@ -278,9 +280,8 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                     onPressed: () => context.goNamed('signIn'),
                     child: Text(
                       '← Login Sebagai Pelanggan',
-                      style: GoogleFonts.poppins(
-                        fontSize: 13,
-                        color: const Color(0xFFFF3B45),
+                      style: context.text.body.copyWith(
+                        color: AppColors.primary,
                       ),
                     ),
                   ),

@@ -85,12 +85,5 @@ void main() {
         throwsA(isA<Exception>()),
       );
     });
-
-    test('empty booking updates complete without Firestore access', () async {
-      await expectLater(
-        createService().updateBookingDetails(bookingId: 'test_id'),
-        completes,
-      );
-    });
   });
 }

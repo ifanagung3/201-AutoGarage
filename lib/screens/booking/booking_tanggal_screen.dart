@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/app_colors.dart';
 import '../../models/booking_draft.dart';
+import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_typography.dart';
+import '../../widgets/app_pressable.dart';
 
 DateTime firstAvailableBookingDate(DateTime now) {
   var date =
@@ -45,7 +47,9 @@ class _BookingTanggalScreenState extends State<BookingTanggalScreen> {
     final lastDate = now.add(const Duration(days: 30));
 
     return PopScope(
-      canPop: false,
+      // Ada halaman di bawah: biarkan sistem yang pop, agar swipe back iOS
+      // dan gesture back Android jalan. Tanpa itu, handler memakai fallback.
+      canPop: Navigator.canPop(context),
       onPopInvokedWithResult: (bool didPop, Object? result) {
         if (!didPop) _handleBack();
       },
@@ -57,7 +61,7 @@ class _BookingTanggalScreenState extends State<BookingTanggalScreen> {
           elevation: 0,
           title: Text(
             'Pilih Tanggal',
-            style: GoogleFonts.poppins(
+            style: context.text.title.copyWith(
               color: AppColors.textPrimary,
               fontWeight: FontWeight.w600,
             ),
@@ -67,60 +71,62 @@ class _BookingTanggalScreenState extends State<BookingTanggalScreen> {
             onPressed: _handleBack,
           ),
         ),
-        body: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
-              child: Text(
-                'Bengkel buka Senin – Sabtu. Hari Minggu tidak tersedia.',
-                style: GoogleFonts.poppins(
-                  fontSize: 12,
-                  color: AppColors.textMuted,
-                ),
-              ),
-            ),
-            Expanded(
-              child: CalendarDatePicker(
-                initialDate: firstDate,
-                firstDate: firstDate,
-                lastDate: lastDate,
-                selectableDayPredicate: (day) => !_isBlocked(day),
-                onDateChanged: (date) => setState(() => selectedDate = date),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(20),
-              child: SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: ElevatedButton(
-                  onPressed: selectedDate == null
-                      ? null
-                      : () => context.pushNamed(
-                            'bookingTime',
-                            extra: widget.draft.copyWith(
-                              bookingDate: selectedDate,
-                            ),
-                          ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.accentRed,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(26),
-                    ),
-                  ),
+        body: SafeArea(
+            top: false,
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
                   child: Text(
-                    'Lanjut',
-                    style: GoogleFonts.poppins(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white,
+                    'Bengkel buka Senin – Sabtu. Hari Minggu tidak tersedia.',
+                    style: context.text.small.copyWith(
+                      color: AppColors.textMuted,
                     ),
                   ),
                 ),
-              ),
-            ),
-          ],
-        ),
+                Expanded(
+                  child: CalendarDatePicker(
+                    initialDate: firstDate,
+                    firstDate: firstDate,
+                    lastDate: lastDate,
+                    selectableDayPredicate: (day) => !_isBlocked(day),
+                    onDateChanged: (date) =>
+                        setState(() => selectedDate = date),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 52,
+                    child: AppPressable(
+                        child: ElevatedButton(
+                      onPressed: selectedDate == null
+                          ? null
+                          : () => context.pushNamed(
+                                'bookingTime',
+                                extra: widget.draft.copyWith(
+                                  bookingDate: selectedDate,
+                                ),
+                              ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.accentRed,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: AppRadius.xlAll,
+                        ),
+                      ),
+                      child: Text(
+                        'Lanjut',
+                        style: context.text.bodyLarge.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
+                      ),
+                    )),
+                  ),
+                ),
+              ],
+            )),
       ),
     );
   }

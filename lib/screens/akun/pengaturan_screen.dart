@@ -1,12 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../services/auth_service.dart';
 import '../../services/notification_preference_service.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_typography.dart';
+import '../../widgets/app_states.dart';
+import '../../core/theme/app_haptics.dart';
+import '../../core/utils/friendly_error.dart';
+import '../../widgets/app_confirm_sheet.dart';
 
 class PengaturanScreen extends StatefulWidget {
-  const PengaturanScreen({super.key});
+  const PengaturanScreen({super.key, this.deleteAccount});
+
+  /// Untuk tes; bawaan memanggil [AuthService.deleteAccount].
+  final Future<void> Function()? deleteAccount;
 
   @override
   State<PengaturanScreen> createState() => _PengaturanScreenState();
@@ -15,7 +23,8 @@ class PengaturanScreen extends StatefulWidget {
 class _PengaturanScreenState extends State<PengaturanScreen> {
   bool _notifikasi = true;
   bool _isLoading = true;
-  bool _isSaving = false;
+  bool _isDeleting = false;
+  int _saveSeq = 0;
   String? _loadError;
 
   @override
@@ -41,70 +50,65 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
       if (mounted) {
         setState(() {
           _isLoading = false;
-          _loadError = 'Gagal memuat pengaturan: $error';
+          _loadError = friendlyError(error,
+              fallback: 'Pengaturan belum bisa dimuat. Coba lagi.');
         });
       }
     }
   }
 
+  /// Optimis: toggle langsung berpindah, simpan berjalan di belakang. Bila
+  /// gagal, toggle dikembalikan, tapi hanya untuk ketukan terakhir supaya
+  /// ketukan cepat berturut-turut tidak saling menimpa.
   Future<void> _savePreference(bool value) async {
     final previousValue = _notifikasi;
-    setState(() {
-      _notifikasi = value;
-      _isSaving = true;
-    });
+    final seq = ++_saveSeq;
+    setState(() => _notifikasi = value);
     try {
       await NotificationPreferenceService.setEnabled(value);
     } catch (error) {
-      if (mounted) {
+      if (mounted && seq == _saveSeq) {
         setState(() => _notifikasi = previousValue);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Gagal menyimpan pengaturan: $error')),
+          SnackBar(
+              content: Text(friendlyError(error,
+                  fallback: 'Pengaturan belum tersimpan. Coba lagi.'))),
         );
       }
-    } finally {
-      if (mounted) setState(() => _isSaving = false);
     }
   }
 
   Future<void> _deleteAccount() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Hapus Akun?'),
-        content: const Text(
-          'Akun, kendaraan, alamat, dan notifikasi dihapus permanen. '
+    final confirmed = await showAppConfirmSheet(
+      context,
+      title: 'Hapus akun?',
+      message: 'Akun, kendaraan, alamat, dan notifikasi dihapus permanen. '
           'Booking aktif dibatalkan. Tindakan ini tidak bisa dibatalkan.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Batal'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Hapus'),
-          ),
-        ],
-      ),
+      confirmLabel: 'Hapus akun',
+      destructive: true,
     );
     if (confirmed != true || !mounted) return;
-    setState(() => _isSaving = true);
+    AppHaptics.destructive();
+    setState(() => _isDeleting = true);
     try {
-      await AuthService.instance.deleteAccount();
+      await (widget.deleteAccount ?? AuthService.instance.deleteAccount)();
+      // Akun sudah tidak ada: tinggalkan layar ini agar tidak loading terus.
+      if (mounted) context.goNamed('signIn');
     } on FirebaseAuthException catch (error) {
       if (!mounted) return;
-      setState(() => _isSaving = false);
-      final message = error.code == 'requires-recent-login'
-          ? 'Masuk ulang terlebih dahulu, lalu coba hapus akun lagi.'
-          : 'Gagal menghapus akun: ${error.message ?? error.code}';
+      setState(() => _isDeleting = false);
+      if (error.code == 'canceled') return;
+      final message =
+          friendlyError(error, fallback: 'Akun belum bisa dihapus. Coba lagi.');
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(message)));
     } catch (error) {
       if (!mounted) return;
-      setState(() => _isSaving = false);
+      setState(() => _isDeleting = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal menghapus akun: $error')),
+        SnackBar(
+            content: Text(friendlyError(error,
+                fallback: 'Akun belum bisa dihapus. Coba lagi.'))),
       );
     }
   }
@@ -120,7 +124,9 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      canPop: false,
+      // Ada halaman di bawah: biarkan sistem yang pop, agar swipe back iOS
+      // dan gesture back Android jalan. Tanpa itu, handler memakai fallback.
+      canPop: Navigator.canPop(context),
       onPopInvokedWithResult: (bool didPop, Object? result) {
         if (!didPop) {
           _handleBack();
@@ -134,47 +140,42 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
             onPressed: _handleBack,
           ),
         ),
-        body: _isLoading
-            ? const Center(child: CircularProgressIndicator())
-            : _loadError != null
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
+        body: SafeArea(
+            top: false,
+            child: _isLoading
+                ? const AppLoadingView()
+                : _loadError != null
+                    ? AppErrorState(
+                        title: 'Pengaturan gagal dimuat',
+                        message: _loadError!,
+                        onRetry: _loadPreference)
+                    : ListView(
                         children: [
-                          Text(_loadError!, textAlign: TextAlign.center),
-                          TextButton(
-                            onPressed: _loadPreference,
-                            child: const Text('Coba lagi'),
+                          SwitchListTile(
+                            title: Text('Notifikasi', style: context.text.body),
+                            subtitle: Text(
+                              'Aktifkan notifikasi untuk update servis',
+                              style: context.text.small,
+                            ),
+                            value: _notifikasi,
+                            onChanged: _isDeleting
+                                ? null
+                                : (value) {
+                                    AppHaptics.selection();
+                                    _savePreference(value);
+                                  },
+                          ),
+                          ListTile(
+                            leading: const Icon(Icons.delete_forever,
+                                color: AppColors.danger),
+                            title: Text('Hapus Akun',
+                                style: context.text.body
+                                    .copyWith(color: AppColors.danger)),
+                            enabled: !_isDeleting,
+                            onTap: _deleteAccount,
                           ),
                         ],
-                      ),
-                    ),
-                  )
-                : ListView(
-                    children: [
-                      SwitchListTile(
-                        title: Text('Notifikasi', style: GoogleFonts.poppins()),
-                        subtitle: Text(
-                          _isSaving
-                              ? 'Menyimpan pengaturan...'
-                              : 'Aktifkan notifikasi untuk update servis',
-                          style: GoogleFonts.poppins(fontSize: 12),
-                        ),
-                        value: _notifikasi,
-                        onChanged: _isSaving ? null : _savePreference,
-                      ),
-                      ListTile(
-                        leading:
-                            const Icon(Icons.delete_forever, color: Colors.red),
-                        title: Text('Hapus Akun',
-                            style: GoogleFonts.poppins(color: Colors.red)),
-                        enabled: !_isSaving,
-                        onTap: _deleteAccount,
-                      ),
-                    ],
-                  ),
+                      )),
       ),
     );
   }
