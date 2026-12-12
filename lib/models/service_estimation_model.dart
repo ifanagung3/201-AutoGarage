@@ -28,7 +28,7 @@ class ServiceEstimationResult {
   final double laborCost;
   final double sparepartCost;
   final int estimatedDurationMinutes;
-  final double confidenceScore;
+  final double? confidenceScore;
   final Map<String, double> featureImportance;
 
   ServiceEstimationResult({

@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:ui' as ui;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -67,13 +68,19 @@ void main() {
       final router = GoRouter(initialLocation: '/splash', routes: [
         GoRoute(path: '/splash', builder: (_, __) => const SplashScreen()),
         GoRoute(
-            path: '/onboarding', builder: (_, __) => const OnboardingScreen()),
-        GoRoute(path: '/sign-in', builder: (_, __) => const SignInScreen()),
+            path: '/onboarding',
+            name: 'onboarding',
+            builder: (_, __) => const OnboardingScreen()),
+        GoRoute(
+            path: '/sign-in',
+            name: 'signIn',
+            builder: (_, __) => const SignInScreen()),
         GoRoute(
             path: '/sign-up',
             builder: (_, __) => const Scaffold(body: Text('Register target'))),
         GoRoute(
             path: '/forgot-password',
+            name: 'forgotPassword',
             builder: (_, __) => const Scaffold(body: Text('Reset target'))),
       ]);
       addTearDown(router.dispose);
@@ -135,4 +142,17 @@ void main() {
       expect(find.text('Reset target'), findsOneWidget);
     });
   }
+
+  testWidgets('Apple sign-in button only appears on iOS', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    await tester.pumpWidget(const MaterialApp(home: SignInScreen()));
+    expect(find.text('Masuk dengan Google'), findsOneWidget);
+    expect(find.text('Masuk dengan Facebook'), findsOneWidget);
+    expect(find.text('Masuk dengan Apple'), findsNothing);
+
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    await tester.pumpWidget(const MaterialApp(home: SignInScreen()));
+    expect(find.text('Masuk dengan Apple'), findsOneWidget);
+    debugDefaultTargetPlatformOverride = null;
+  });
 }

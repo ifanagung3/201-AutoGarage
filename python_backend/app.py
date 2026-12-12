@@ -3,6 +3,7 @@ from flask_cors import CORS
 import pandas as pd
 import joblib
 import os
+from datetime import datetime
 
 app = Flask(__name__)
 CORS(app)
@@ -47,18 +48,43 @@ def health():
         "algorithm": "Random Forest Regression"
     }), 200
 
+def _text(data, key, default):
+    value = data.get(key, default)
+    if not isinstance(value, str) or not value.strip() or len(value) > 80:
+        raise ValueError(key)
+    return value.strip()
+
+
+def _int(data, key, default, low, high):
+    value = data.get(key, default)
+    # bool adalah turunan int di Python; tolak agar True tidak jadi 1.
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+        raise ValueError(key)
+    try:
+        number = int(float(value))
+    except (ValueError, OverflowError):
+        raise ValueError(key) from None
+    if not low <= number <= high:
+        raise ValueError(key)
+    return number
+
+
 @app.route('/predict', methods=['POST'])
 def predict():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "Body harus berupa objek JSON.", "status": "failed"}), 400
     try:
-        data = request.get_json()
+        car_brand = _text(data, 'car_brand', 'Toyota')
+        car_model = _text(data, 'car_model', 'Avanza')
+        car_year = _int(data, 'car_year', 2018, 1980, datetime.now().year + 1)
+        service_type = _text(data, 'service_type', 'Tune Up')
+        mileage = _int(data, 'mileage', 75000, 0, 2000000)
+        component_count = _int(data, 'component_count', 3, 0, 50)
+    except ValueError as error:
+        return jsonify({"error": f"Nilai '{error}' tidak valid.", "status": "failed"}), 400
 
-        car_brand = data.get('car_brand', 'Toyota')
-        car_model = data.get('car_model', 'Avanza')
-        car_year = int(data.get('car_year', 2018))
-        service_type = data.get('service_type', 'Tune Up')
-        mileage = int(data.get('mileage', 75000))
-        component_count = int(data.get('component_count', 3))
-
+    try:
         input_df = pd.DataFrame([{
             'car_brand': car_brand,
             'car_model': car_model,
@@ -88,12 +114,17 @@ def predict():
             "status": "success"
         }), 200
 
-    except Exception as e:
+    except Exception:
+        # Detail error hanya di log server, tidak dikirim ke klien.
+        app.logger.exception('Prediksi gagal')
         return jsonify({
-            "error": str(e),
+            "error": "Prediksi gagal diproses.",
             "status": "failed"
-        }), 400
+        }), 500
 
 if __name__ == '__main__':
     print("🚀 Starting 201 Auto Garage Random Forest API Server on port 5000...")
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    # Debugger Werkzeug bisa menjalankan kode dari jaringan: hanya nyala bila
+    # diminta lewat FLASK_DEBUG=1.
+    app.run(host='0.0.0.0', port=5000,
+            debug=os.environ.get('FLASK_DEBUG') == '1')

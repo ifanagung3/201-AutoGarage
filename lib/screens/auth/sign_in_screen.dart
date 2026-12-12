@@ -1,11 +1,18 @@
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
+import '../../services/user_profile_service.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../services/auth_service.dart';
 import '../../services/admin_access_service.dart';
 import 'auth_visuals.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_typography.dart';
+import '../../widgets/app_pressable.dart';
+import '../../core/utils/friendly_error.dart';
 
 class SignInScreen extends StatefulWidget {
   const SignInScreen({super.key});
@@ -36,20 +43,19 @@ class _SignInScreenState extends State<SignInScreen> {
       await AuthService.instance.signInWithEmail(email, password);
       await _routeAfterLogin();
     } on FirebaseAuthException catch (e) {
-      String msg = 'Login gagal: ${e.message}';
-      if (e.code == 'user-not-found' || e.code == 'invalid-credential') {
-        msg = 'Akun belum terdaftar atau password salah';
-      }
-      if (e.code == 'wrong-password') msg = 'Password salah';
+      final msg = friendlyError(e, fallback: 'Login gagal. Coba lagi.');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(msg), backgroundColor: Colors.red),
+          SnackBar(content: Text(msg), backgroundColor: AppColors.danger),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+          SnackBar(
+              content:
+                  Text(friendlyError(e, fallback: 'Login gagal. Coba lagi.')),
+              backgroundColor: AppColors.danger),
         );
       }
     } finally {
@@ -66,8 +72,50 @@ class _SignInScreenState extends State<SignInScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Google Sign-In gagal: $e'),
-            backgroundColor: Colors.red,
+            content: Text(friendlyError(e,
+                fallback:
+                    'Login Google gagal. Coba lagi atau pakai metode lain.')),
+            backgroundColor: AppColors.danger,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _signInWithFacebook() async {
+    setState(() => _isLoading = true);
+    try {
+      final credential = await AuthService.instance.signInWithFacebook();
+      if (credential != null) await _routeAfterLogin();
+    } catch (e) {
+      if (mounted) {
+        final message = friendlyError(e,
+            fallback:
+                'Login Facebook gagal. Coba lagi atau pakai metode lain.');
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(message), backgroundColor: AppColors.danger),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _signInWithApple() async {
+    setState(() => _isLoading = true);
+    try {
+      final credential = await AuthService.instance.signInWithApple();
+      if (credential != null) await _routeAfterLogin();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(friendlyError(e,
+                fallback:
+                    'Login Apple gagal. Coba lagi atau pakai metode lain.')),
+            backgroundColor: AppColors.danger,
           ),
         );
       }
@@ -77,8 +125,17 @@ class _SignInScreenState extends State<SignInScreen> {
   }
 
   Future<void> _routeAfterLogin() async {
+    final user = AuthService.instance.currentUser;
+    if (user != null && !user.emailVerified) {
+      if (mounted) context.goNamed('verifyEmail');
+      return;
+    }
     final isAdmin = await AdminAccessService.instance.isCurrentUserAdmin();
-    if (mounted) context.go(isAdmin ? '/admin' : '/home');
+    // Akun Google/Apple baru belum punya nomor HP & alamat: lengkapi dulu.
+    final route = isAdmin || user == null
+        ? (isAdmin ? 'adminDashboard' : 'home')
+        : await UserProfileService.customerHomeRoute(user.uid);
+    if (mounted) context.goNamed(route);
   }
 
   @override
@@ -86,17 +143,17 @@ class _SignInScreenState extends State<SignInScreen> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
-        backgroundColor: Color(0xFF0B0E13),
+        backgroundColor: AppColors.authBg,
         body: Container(
           decoration: const BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                Color(0xFF1A2029),
-                Color(0xFF0B0E13),
-                Color(0xFF0B0E13),
-                Color(0xFF11151C)
+                AppColors.darkSlate,
+                AppColors.authBg,
+                AppColors.authBg,
+                AppColors.darkNavy
               ],
               stops: [0, 0.35, 0.65, 1],
             ),
@@ -116,14 +173,13 @@ class _SignInScreenState extends State<SignInScreen> {
                             child: SizedBox(
                           width: 132,
                           height: 132,
-                          child: ReferenceArtwork(logo: true),
+                          child: ReferenceArtwork(),
                         )),
                         const SizedBox(height: 18),
                         Text(
                           'Selamat Datang Kembali',
                           textAlign: TextAlign.center,
-                          style: GoogleFonts.poppins(
-                            fontSize: 24,
+                          style: context.text.headline.copyWith(
                             fontWeight: FontWeight.w700,
                             color: authInk,
                             letterSpacing: -0.7,
@@ -133,8 +189,8 @@ class _SignInScreenState extends State<SignInScreen> {
                         Text(
                           'Masuk ke akun Anda menggunakan\nemail atau akun sosial anda',
                           textAlign: TextAlign.center,
-                          style: GoogleFonts.poppins(
-                              fontSize: 14, height: 1.6, color: authMuted),
+                          style: context.text.body
+                              .copyWith(height: 1.6, color: authMuted),
                         ),
                         const SizedBox(height: 34),
                         _input(password: false),
@@ -144,13 +200,15 @@ class _SignInScreenState extends State<SignInScreen> {
                         Align(
                           alignment: Alignment.centerRight,
                           child: TextButton(
-                            onPressed: () => context.go('/forgot-password'),
-                            style:
-                                TextButton.styleFrom(padding: EdgeInsets.zero),
+                            onPressed: () => context.goNamed('forgotPassword'),
+                            style: TextButton.styleFrom(
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 4),
+                              minimumSize: const Size(48, 48),
+                            ),
                             child: Text('Lupa password?',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 14,
-                                  color: const Color(0xFFFF3B45),
+                                style: context.text.body.copyWith(
+                                  color: AppColors.primary,
                                 )),
                           ),
                         ),
@@ -163,26 +221,24 @@ class _SignInScreenState extends State<SignInScreen> {
                                   height: 22,
                                   child: CircularProgressIndicator(
                                       strokeWidth: 2, color: Colors.white))
-                              : Text('Masuk',
-                                  style: GoogleFonts.poppins(fontSize: 16)),
+                              : Text('Masuk', style: context.text.bodyLarge),
                         ),
                         const SizedBox(height: 16),
                         Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Text('Belum punya akun?',
-                                  style: GoogleFonts.poppins(
-                                      fontSize: 14, color: authInk)),
+                                  style: context.text.body
+                                      .copyWith(color: authInk)),
                               TextButton(
-                                onPressed: () => context.go('/sign-up'),
+                                onPressed: () => context.goNamed('signUp'),
                                 style: TextButton.styleFrom(
                                   padding: const EdgeInsets.only(left: 4),
                                   minimumSize: const Size(0, 48),
                                 ),
                                 child: Text('Daftar',
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 14,
-                                      color: const Color(0xFFFF3B45),
+                                    style: context.text.body.copyWith(
+                                      color: AppColors.primary,
                                     )),
                               ),
                             ]),
@@ -192,38 +248,38 @@ class _SignInScreenState extends State<SignInScreen> {
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 16),
                             child: Text('Atau masuk dengan',
-                                style: GoogleFonts.poppins(
-                                    fontSize: 14, color: authInk)),
+                                style:
+                                    context.text.body.copyWith(color: authInk)),
                           ),
                           const Expanded(child: Divider()),
                         ]),
                         const SizedBox(height: 24),
-                        Row(children: [
-                          Expanded(
-                              child: _social(
-                            label: 'Google',
-                            icon: const CustomPaint(
-                                size: Size(20, 20),
-                                painter: _GoogleMarkPainter()),
-                            onPressed: _isLoading ? null : _signInWithGoogle,
-                          )),
-                          const SizedBox(width: 20),
-                          Expanded(
-                              child: _social(
-                            label: 'Facebook',
+                        _social(
+                          label: 'Masuk dengan Google',
+                          icon: const CustomPaint(
+                              size: Size(20, 20),
+                              painter: _GoogleMarkPainter()),
+                          onPressed: _isLoading ? null : _signInWithGoogle,
+                        ),
+                        if (!kIsWeb) ...[
+                          const SizedBox(height: 12),
+                          _social(
+                            label: 'Masuk dengan Facebook',
                             icon: const Icon(Icons.facebook,
-                                color: Color(0xFF1877F2), size: 25),
-                            onPressed: _isLoading
-                                ? null
-                                : () {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                          content: Text(
-                                              'Login Facebook belum dikonfigurasi. Gunakan email atau Google.')),
-                                    );
-                                  },
-                          )),
-                        ]),
+                                color: AppColors.facebookBlue, size: 22),
+                            onPressed: _isLoading ? null : _signInWithFacebook,
+                          ),
+                        ],
+                        if (!kIsWeb &&
+                            defaultTargetPlatform == TargetPlatform.iOS) ...[
+                          const SizedBox(height: 12),
+                          _social(
+                            label: 'Masuk dengan Apple',
+                            icon: const Icon(Icons.apple,
+                                color: Colors.white, size: 22),
+                            onPressed: _isLoading ? null : _signInWithApple,
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -254,10 +310,10 @@ class _SignInScreenState extends State<SignInScreen> {
                 if (!_isLoading) _signInWithEmail();
               }
             : null,
-        style: GoogleFonts.poppins(fontSize: 14, color: authInk),
+        style: context.text.body.copyWith(color: authInk),
         decoration: InputDecoration(
           hintText: password ? 'Password' : 'Email',
-          hintStyle: GoogleFonts.poppins(fontSize: 14, color: authMuted),
+          hintStyle: context.text.body.copyWith(color: authMuted),
           filled: true,
           fillColor: authInputBg,
           prefixIcon: Icon(
@@ -285,15 +341,15 @@ class _SignInScreenState extends State<SignInScreen> {
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
           border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(11),
+              borderRadius: AppRadius.mdAll,
               borderSide: const BorderSide(color: authOutline)),
           enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(11),
+              borderRadius: AppRadius.mdAll,
               borderSide: const BorderSide(color: authOutline)),
           focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(11),
+              borderRadius: AppRadius.mdAll,
               borderSide:
-                  const BorderSide(color: Color(0xFFFF3B45), width: 1.5)),
+                  const BorderSide(color: AppColors.primary, width: 1.5)),
         ),
       );
 
@@ -303,33 +359,36 @@ class _SignInScreenState extends State<SignInScreen> {
       required VoidCallback? onPressed}) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppRadius.mdAll,
         boxShadow: const [
           BoxShadow(
-            color: Color(0x08000000),
+            color: AppColors.shadow,
             blurRadius: 24,
             offset: Offset(0, 8),
           )
         ],
       ),
-      child: OutlinedButton(
+      child: AppPressable(
+          child: OutlinedButton(
         onPressed: onPressed,
         style: OutlinedButton.styleFrom(
           backgroundColor: authInputBg,
           foregroundColor: authInk,
-          minimumSize: const Size(0, 52),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          minimumSize: const Size.fromHeight(52),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           side: const BorderSide(color: authOutline),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
         ),
-        child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-          icon,
-          const SizedBox(width: 6),
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          SizedBox(width: 24, height: 24, child: Center(child: icon)),
+          const SizedBox(width: 12),
           Flexible(
-              child: Text(label, style: GoogleFonts.poppins(fontSize: 16))),
+              child: Text(label,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.text.bodyLarge
+                      .copyWith(fontWeight: FontWeight.w500))),
         ]),
-      ),
+      )),
     );
   }
 
@@ -352,15 +411,15 @@ class _GoogleMarkPainter extends CustomPainter {
       ..strokeWidth = 4;
     const bounds = Rect.fromLTWH(3, 3, 18, 18);
     const pi = 3.141592653589793;
-    paint.color = const Color(0xFF4285F4);
+    paint.color = AppColors.googleBlue;
     canvas.drawArc(bounds, 0, pi / 3, false, paint);
-    paint.color = const Color(0xFF34A853);
+    paint.color = AppColors.googleGreen;
     canvas.drawArc(bounds, pi / 3, pi / 2, false, paint);
-    paint.color = const Color(0xFFFBBC05);
+    paint.color = AppColors.googleYellow;
     canvas.drawArc(bounds, 5 * pi / 6, pi / 3, false, paint);
-    paint.color = const Color(0xFFEA4335);
+    paint.color = AppColors.googleRed;
     canvas.drawArc(bounds, 7 * pi / 6, 7 * pi / 12, false, paint);
-    paint.color = const Color(0xFF4285F4);
+    paint.color = AppColors.googleBlue;
     canvas.drawLine(const Offset(12, 12), const Offset(21, 12), paint);
     canvas.drawLine(const Offset(21, 12), const Offset(21, 15), paint);
     canvas.restore();

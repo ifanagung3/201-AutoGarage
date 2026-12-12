@@ -1,0 +1,15 @@
+{
+    "antigravity.enableInlineDiff": false,
+    "java.import.gradle.enabled": false,
+    "java.import.maven.enabled": false,
+    "files.watcherExclude": {
+        "**/build/**": true,
+        "**/.dart_tool/**": true,
+        "**/backup_*/**": true
+    },
+    "search.exclude": {
+        "**/build": true,
+        "**/.dart_tool": true,
+        "**/backup_*": true
+    }
+}
