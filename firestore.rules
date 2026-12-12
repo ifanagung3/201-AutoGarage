@@ -42,7 +42,7 @@ rules_version = '2';
 // Document ID: auto-generated or idempotent {bookingId}
 // Fields:
 //   - userId: string (required, immutable, matches customer UID)
-//   - userName: string (required, <= 100 chars)
+//   - userName: string (required, <= 100 chars; equals users/{userId}.name on customer create)
 //   - userPhone: string (required, <= 30 chars)
 //   - vehicleName: string (required, 1..100 chars)
 //   - vehiclePlat: string (required, 1..20 chars)
@@ -261,8 +261,19 @@ service cloud.firestore {
         && hasValidBookingOption(data)
         && (isAdmin()
           || (isBookableDate(data.bookingDate)
+            && hasProfileName(data)
             && claimsBookingSlot(bookingId, data)
             && claimsActiveQuota(bookingId)));
+    }
+
+    // Nama pemesan yang dilihat admin harus nama di profil pelanggan itu
+    // sendiri, bukan teks bebas (mencegah booking atas nama "Admin Bengkel").
+    // Profil ini juga dibaca oleh claimsActiveQuota, jadi tidak menambah
+    // jumlah dokumen yang dibaca aturan.
+    function hasProfileName(data) {
+      let userPath = /databases/$(database)/documents/users/$(request.auth.uid);
+      return existsAfter(userPath)
+        && getAfter(userPath).data.name == data.userName;
     }
 
     // Pelanggan hanya boleh memesan mulai hari ini (WIB) sampai 31 hari ke

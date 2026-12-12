@@ -48,7 +48,8 @@ function booking(overrides = {}) {
   delete copy._dateIso;
   return {
     userId: 'customer-1',
-    userName: 'Pelanggan',
+    // Seeded customer profiles are named after their UID (customerProfile).
+    userName: overrides.userId || 'customer-1',
     userPhone: '-',
     vehicleName: 'Toyota Avanza',
     vehiclePlat: 'B 1234 ABC',
@@ -442,4 +443,19 @@ test('admin can still move a walk-in booking without a slot', async () => {
     bookingDate: Timestamp.fromDate(new Date(`${futureWibDay(2)}T05:00:00Z`)),
     bookingTime: '14:00 WIB',
   }));
+});
+
+test('customer booking must carry the name from their own profile', async () => {
+  await assertFails(
+    createBookingWithSlot('customer-1', onDay(2, '09:00 WIB', { userName: 'Admin Bengkel' }), 'spoof'),
+  );
+  await assertFails(
+    createBookingWithSlot('customer-1', onDay(2, '09:00 WIB', { userName: 'customer-2' }), 'other'),
+  );
+  await assertSucceeds(createBookingWithSlot('customer-1', onDay(2, '09:00 WIB'), 'own'));
+
+  // Admin walk-in keeps the customer name the admin typed in.
+  const walkIn = onDay(2, '10:00 WIB', { userId: 'admin-1', userName: 'Pak Joko' });
+  delete walkIn.slotId;
+  await assertSucceeds(setDoc(doc(customerDb('admin-1'), 'bookings', 'walkin-named'), walkIn));
 });
