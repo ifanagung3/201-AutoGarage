@@ -57,3 +57,6 @@ app.*.map.json
 
 # Firebase deploy cache
 .firebase/
+
+# Kilo Code editor config (local only)
+.kilo/
