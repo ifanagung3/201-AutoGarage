@@ -1,8 +1,13 @@
-﻿import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../core/config/firebase_backend.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_typography.dart';
+import '../../widgets/app_states.dart';
+import '../../widgets/app_fade_in.dart';
+import '../../widgets/app_refresh.dart';
 
 class PromoScreen extends StatelessWidget {
   const PromoScreen({super.key});
@@ -11,14 +16,16 @@ class PromoScreen extends StatelessWidget {
     if (context.canPop()) {
       context.pop();
     } else {
-      context.go('/akun');
+      context.goNamed('account');
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      canPop: false,
+      // Ada halaman di bawah: biarkan sistem yang pop, agar swipe back iOS
+      // dan gesture back Android jalan. Tanpa itu, handler memakai fallback.
+      canPop: Navigator.canPop(context),
       onPopInvokedWithResult: (bool didPop, Object? result) {
         if (!didPop) _handleBack(context);
       },
@@ -30,9 +37,9 @@ class PromoScreen extends StatelessWidget {
           elevation: 0,
           title: Text(
             'Promo',
-            style: GoogleFonts.poppins(
+            style: context.text.title.copyWith(
               color: AppColors.textPrimary,
-              fontWeight: FontWeight.bold,
+              fontWeight: FontWeight.w600,
             ),
           ),
           leading: IconButton(
@@ -40,70 +47,52 @@ class PromoScreen extends StatelessWidget {
             onPressed: () => _handleBack(context),
           ),
         ),
-        body: StreamBuilder<QuerySnapshot>(
-          stream: FirebaseFirestore.instance
-              .collection('promos')
-              .where('isActive', isEqualTo: true)
-              .snapshots(),
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(
-                child: CircularProgressIndicator(color: AppColors.accentRed),
-              );
-            }
-            if (snapshot.hasError) {
-              return Center(
-                child: Text(
-                  'Gagal memuat promo.',
-                  style: GoogleFonts.poppins(color: AppColors.textMuted),
-                ),
-              );
-            }
+        body: SafeArea(
+            top: false,
+            child: AppRefresh(
+                builder: (_) => StreamBuilder<QuerySnapshot>(
+                      stream: FirebaseBackend.firestore
+                          .collection('promos')
+                          .where('isActive', isEqualTo: true)
+                          .snapshots(),
+                      builder: (context, snapshot) {
+                        if (snapshot.connectionState ==
+                            ConnectionState.waiting) {
+                          return const AppSkeletonList(itemHeight: 120);
+                        }
+                        if (snapshot.hasError) {
+                          return const AppErrorState(
+                              title: 'Promo gagal dimuat');
+                        }
 
-            final docs = snapshot.data?.docs ?? [];
-            if (docs.isEmpty) {
-              return Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.local_offer_outlined,
-                        size: 64, color: Colors.grey[400]),
-                    const SizedBox(height: 12),
-                    Text(
-                      'Belum Ada Promo Aktif',
-                      style: GoogleFonts.poppins(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    Text(
-                      'Pantau terus untuk penawaran terbaru!',
-                      style: GoogleFonts.poppins(
-                        fontSize: 12,
-                        color: AppColors.textMuted,
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            }
+                        final docs = snapshot.data?.docs ?? [];
+                        if (docs.isEmpty) {
+                          return const AppEmptyState(
+                              icon: Icons.local_offer_outlined,
+                              title: 'Belum Ada Promo Aktif',
+                              message: 'Pantau terus untuk penawaran terbaru!');
+                        }
 
-            return ListView.separated(
-              padding: const EdgeInsets.all(16),
-              itemCount: docs.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 12),
-              itemBuilder: (context, index) {
-                final data = docs[index].data() as Map<String, dynamic>;
-                return _PromoCard(
-                  title: data['title'] as String? ?? '',
-                  desc: data['discount'] as String? ?? '',
-                  code: data['code'] as String? ?? '',
-                );
-              },
-            );
-          },
-        ),
+                        return ListView.separated(
+                          padding: const EdgeInsets.all(16),
+                          itemCount: docs.length,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(height: 12),
+                          itemBuilder: (context, index) => AppFadeIn(
+                            index: index,
+                            child: (() {
+                              final data =
+                                  docs[index].data() as Map<String, dynamic>;
+                              return _PromoCard(
+                                title: data['title'] as String? ?? '',
+                                desc: data['discount'] as String? ?? '',
+                                code: data['code'] as String? ?? '',
+                              );
+                            })(),
+                          ),
+                        );
+                      },
+                    ))),
       ),
     );
   }
@@ -120,7 +109,7 @@ class _PromoCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.cardBg,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: AppRadius.lgAll,
         border: Border.all(color: AppColors.outline),
         boxShadow: [
           BoxShadow(
@@ -136,7 +125,7 @@ class _PromoCard extends StatelessWidget {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: AppColors.accentRed.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: AppRadius.mdAll,
             ),
             child: const Icon(Icons.local_offer_rounded,
                 color: AppColors.accentRed, size: 28),
@@ -148,8 +137,7 @@ class _PromoCard extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: GoogleFonts.poppins(
-                    fontSize: 15,
+                  style: context.text.bodyLarge.copyWith(
                     fontWeight: FontWeight.bold,
                     color: AppColors.textPrimary,
                   ),
@@ -158,8 +146,7 @@ class _PromoCard extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     'Diskon $desc',
-                    style: GoogleFonts.poppins(
-                      fontSize: 12,
+                    style: context.text.small.copyWith(
                       color: AppColors.textMuted,
                     ),
                   ),
@@ -170,12 +157,11 @@ class _PromoCard extends StatelessWidget {
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
                     color: AppColors.accentRed.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: AppRadius.smAll,
                   ),
                   child: Text(
                     code,
-                    style: GoogleFonts.poppins(
-                      fontSize: 13,
+                    style: context.text.body.copyWith(
                       fontWeight: FontWeight.bold,
                       color: AppColors.accentRed,
                     ),

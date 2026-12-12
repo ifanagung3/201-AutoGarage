@@ -1,8 +1,12 @@
+import '../../core/config/firebase_backend.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'auth_visuals.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_typography.dart';
+import '../../core/utils/friendly_error.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -19,7 +23,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     if (context.canPop()) {
       context.pop();
     } else {
-      context.go('/sign-in');
+      context.goNamed('signIn');
     }
   }
 
@@ -33,24 +37,26 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
     setState(() => _isLoading = true);
     try {
-      await FirebaseAuth.instance.sendPasswordResetEmail(
+      await FirebaseBackend.auth.sendPasswordResetEmail(
         email: _emailController.text.trim(),
       );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Link reset password telah dikirim ke email Anda'),
-            backgroundColor: Colors.green,
+            backgroundColor: AppColors.success,
           ),
         );
         _handleBack();
       }
     } on FirebaseAuthException catch (e) {
-      String msg = 'Gagal mengirim email';
-      if (e.code == 'user-not-found') msg = 'Email tidak terdaftar';
+      final msg = e.code == 'user-not-found'
+          ? 'Email ini belum terdaftar. Periksa lagi atau daftar akun baru.'
+          : friendlyError(e,
+              fallback: 'Email reset belum terkirim. Coba lagi.');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(msg), backgroundColor: Colors.red),
+          SnackBar(content: Text(msg), backgroundColor: AppColors.danger),
         );
       }
     } finally {
@@ -61,16 +67,18 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      canPop: false,
+      // Ada halaman di bawah: biarkan sistem yang pop, agar swipe back iOS
+      // dan gesture back Android jalan. Tanpa itu, handler memakai fallback.
+      canPop: Navigator.canPop(context),
       onPopInvokedWithResult: (bool didPop, Object? result) {
         if (!didPop) {
           _handleBack();
         }
       },
       child: Scaffold(
-        backgroundColor: Color(0xFF0B0E13),
+        backgroundColor: AppColors.authBg,
         appBar: AppBar(
-          backgroundColor: Color(0xFF0B0E13),
+          backgroundColor: AppColors.authBg,
           elevation: 0,
           leading: IconButton(
             icon: const Icon(Icons.arrow_back, color: authInk),
@@ -91,8 +99,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     Text(
                       'Forgot Password',
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.poppins(
-                        fontSize: 24,
+                      style: context.text.headline.copyWith(
                         fontWeight: FontWeight.w700,
                         color: authInk,
                         letterSpacing: -0.7,
@@ -102,8 +109,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     Text(
                       'Masukkan email Anda untuk menerima\nlink reset password',
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.poppins(
-                        fontSize: 14,
+                      style: context.text.body.copyWith(
                         color: authMuted,
                         height: 1.5,
                       ),
@@ -115,27 +121,26 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
                       enabled: !_isLoading,
-                      style: GoogleFonts.poppins(fontSize: 14, color: authInk),
+                      style: context.text.body.copyWith(color: authInk),
                       decoration: InputDecoration(
                         hintText: 'Email',
-                        hintStyle: GoogleFonts.poppins(
-                            fontSize: 14, color: const Color(0xFFADB0BF)),
+                        hintStyle: context.text.body.copyWith(color: authMuted),
                         filled: true,
-                        fillColor: const Color(0xFFF0F0F6),
+                        fillColor: authInputBg,
                         prefixIcon: const Icon(Icons.mail_outline_rounded,
-                            size: 23, color: Color(0xFFC5C7D2)),
+                            size: 23, color: authMuted),
                         prefixIconConstraints:
                             const BoxConstraints(minWidth: 54),
                         border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(11),
+                            borderRadius: AppRadius.mdAll,
                             borderSide: BorderSide.none),
                         enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(11),
+                            borderRadius: AppRadius.mdAll,
                             borderSide: BorderSide.none),
                         focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(11),
+                          borderRadius: AppRadius.mdAll,
                           borderSide:
-                              const BorderSide(color: Color(0xFF6678CB)),
+                              const BorderSide(color: AppColors.primary),
                         ),
                         contentPadding: const EdgeInsets.symmetric(
                             horizontal: 16, vertical: 18),
@@ -154,7 +159,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                                   strokeWidth: 2, color: Colors.white),
                             )
                           : Text('Send Reset Link',
-                              style: GoogleFonts.poppins(fontSize: 16)),
+                              style: context.text.bodyLarge),
                     ),
                     const Spacer(),
                   ],

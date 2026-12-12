@@ -1,26 +1,23 @@
-﻿import 'package:flutter/material.dart';
+import '../../core/config/firebase_backend.dart';
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:google_sign_in/google_sign_in.dart';
 import '../../core/theme/app_colors.dart';
+import '../../services/auth_service.dart';
+import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_typography.dart';
+import '../../widgets/app_pressable.dart';
 
 class AkunScreen extends StatelessWidget {
   const AkunScreen({super.key});
 
   Future<void> _signOut(BuildContext context) async {
-    // Sign out both Firebase Auth AND Google Sign-In so the account
-    // picker appears on the next Google login instead of auto-signing in.
-    await Future.wait([
-      FirebaseAuth.instance.signOut(),
-      GoogleSignIn().signOut(),
-    ]);
-    if (context.mounted) context.go('/sign-in');
+    await AuthService.instance.signOut();
+    if (context.mounted) context.goNamed('signIn');
   }
 
   @override
   Widget build(BuildContext context) {
-    final user = FirebaseAuth.instance.currentUser;
+    final user = FirebaseBackend.auth.currentUser;
     final name = user?.displayName ?? 'User';
     final email = user?.email ?? '';
 
@@ -36,8 +33,7 @@ class AkunScreen extends StatelessWidget {
                 children: [
                   Text(
                     'Akun',
-                    style: GoogleFonts.poppins(
-                      fontSize: 22,
+                    style: context.text.titleLarge.copyWith(
                       fontWeight: FontWeight.w700,
                       color: AppColors.textPrimary,
                     ),
@@ -45,8 +41,7 @@ class AkunScreen extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     'Kelola profil dan preferensi Anda',
-                    style: GoogleFonts.poppins(
-                      fontSize: 12,
+                    style: context.text.small.copyWith(
                       color: AppColors.textMuted,
                     ),
                   ),
@@ -56,7 +51,7 @@ class AkunScreen extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: AppColors.cardBg,
                       border: Border.all(color: AppColors.outline),
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: AppRadius.lgAll,
                     ),
                     child: Row(
                       children: [
@@ -66,17 +61,18 @@ class AkunScreen extends StatelessWidget {
                               AppColors.accentRed.withValues(alpha: 0.1),
                           child: user?.photoURL != null
                               ? ClipRRect(
-                                  borderRadius: BorderRadius.circular(30),
+                                  borderRadius: AppRadius.pillAll,
                                   child: Image.network(
                                     user!.photoURL!,
                                     width: 60,
                                     height: 60,
                                     fit: BoxFit.cover,
                                     filterQuality: FilterQuality.high,
-                                    errorBuilder: (context, error, stackTrace) =>
-                                        const Icon(Icons.person,
-                                            size: 30,
-                                            color: AppColors.accentRed),
+                                    errorBuilder:
+                                        (context, error, stackTrace) =>
+                                            const Icon(Icons.person,
+                                                size: 30,
+                                                color: AppColors.accentRed),
                                   ),
                                 )
                               : const Icon(Icons.person,
@@ -91,8 +87,7 @@ class AkunScreen extends StatelessWidget {
                                 name,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.poppins(
-                                  fontSize: 15,
+                                style: context.text.bodyLarge.copyWith(
                                   fontWeight: FontWeight.w700,
                                   color: AppColors.textPrimary,
                                 ),
@@ -102,8 +97,7 @@ class AkunScreen extends StatelessWidget {
                                 email,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.poppins(
-                                  fontSize: 12,
+                                style: context.text.small.copyWith(
                                   color: AppColors.textMuted,
                                 ),
                               ),
@@ -124,55 +118,61 @@ class AkunScreen extends StatelessWidget {
                   _MenuCard(
                     icon: Icons.person_outline,
                     title: 'Data Diri',
-                    onTap: () => context.go('/akun/data-diri'),
+                    onTap: () => context.goNamed('accountPersonalData'),
                   ),
                   const SizedBox(height: 10),
                   _MenuCard(
                     icon: Icons.assignment_outlined,
                     title: 'Status Servis Saya',
-                    onTap: () => context.go('/status'),
+                    onTap: () => context.goNamed('serviceStatus'),
                   ),
                   const SizedBox(height: 10),
                   _MenuCard(
                     icon: Icons.history,
                     title: 'Riwayat Servis',
-                    onTap: () => context.go('/riwayat'),
+                    onTap: () => context.goNamed('serviceHistory'),
                   ),
                   const SizedBox(height: 10),
                   _MenuCard(
                     icon: Icons.directions_car_outlined,
                     title: 'Kendaraan Saya',
-                    onTap: () => context.go('/akun/kendaraan'),
+                    onTap: () => context.goNamed('accountVehicles'),
                   ),
                   const SizedBox(height: 10),
                   _MenuCard(
                     icon: Icons.location_on_outlined,
                     title: 'Alamat Saya',
-                    onTap: () => context.go('/akun/alamat'),
+                    onTap: () => context.goNamed('accountAddress'),
                   ),
                   const SizedBox(height: 10),
                   _MenuCard(
                     icon: Icons.local_offer_outlined,
                     title: 'Promo',
-                    onTap: () => context.go('/akun/promo'),
+                    onTap: () => context.goNamed('accountPromos'),
                   ),
                   const SizedBox(height: 10),
                   _MenuCard(
                     icon: Icons.help_outline,
                     title: 'Bantuan',
-                    onTap: () => context.go('/akun/bantuan'),
+                    onTap: () => context.goNamed('accountHelp'),
                   ),
                   const SizedBox(height: 10),
                   _MenuCard(
                     icon: Icons.info_outline,
                     title: 'Tentang',
-                    onTap: () => context.go('/akun/tentang'),
+                    onTap: () => context.goNamed('about'),
+                  ),
+                  const SizedBox(height: 10),
+                  _MenuCard(
+                    icon: Icons.privacy_tip_outlined,
+                    title: 'Kebijakan Privasi',
+                    onTap: () => context.goNamed('privacyPolicy'),
                   ),
                   const SizedBox(height: 10),
                   _MenuCard(
                     icon: Icons.settings_outlined,
                     title: 'Pengaturan',
-                    onTap: () => context.go('/akun/pengaturan'),
+                    onTap: () => context.goNamed('settings'),
                   ),
                   const SizedBox(height: 24),
 
@@ -180,12 +180,13 @@ class AkunScreen extends StatelessWidget {
                   SizedBox(
                     width: double.infinity,
                     height: 52,
-                    child: OutlinedButton(
+                    child: AppPressable(
+                        child: OutlinedButton(
                       onPressed: () => _signOut(context),
                       style: OutlinedButton.styleFrom(
                         side: const BorderSide(color: AppColors.accentRed),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: AppRadius.lgAll,
                         ),
                       ),
                       child: Row(
@@ -195,15 +196,14 @@ class AkunScreen extends StatelessWidget {
                           const SizedBox(width: 8),
                           Text(
                             'Keluar',
-                            style: GoogleFonts.poppins(
-                              fontSize: 15,
+                            style: context.text.bodyLarge.copyWith(
                               fontWeight: FontWeight.w600,
                               color: AppColors.accentRed,
                             ),
                           ),
                         ],
                       ),
-                    ),
+                    )),
                   ),
                   const SizedBox(height: 24),
                 ],
@@ -231,13 +231,13 @@ class _MenuCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: AppRadius.lgAll,
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: AppColors.cardBg,
           border: Border.all(color: AppColors.outline),
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: AppRadius.lgAll,
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.04),
@@ -252,7 +252,7 @@ class _MenuCard extends StatelessWidget {
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
                 color: AppColors.accentRed.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: AppRadius.mdAll,
               ),
               child: Icon(icon, color: AppColors.accentRed, size: 24),
             ),
@@ -260,14 +260,14 @@ class _MenuCard extends StatelessWidget {
             Expanded(
               child: Text(
                 title,
-                style: GoogleFonts.poppins(
-                  fontSize: 15,
+                style: context.text.bodyLarge.copyWith(
                   fontWeight: FontWeight.w600,
                   color: AppColors.textPrimary,
                 ),
               ),
             ),
-            Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey[400]),
+            Icon(Icons.arrow_forward_ios,
+                size: 16, color: AppColors.textSubtle),
           ],
         ),
       ),

@@ -1,17 +1,31 @@
+import '../../core/config/firebase_backend.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/app_colors.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_typography.dart';
+import '../../widgets/app_states.dart';
+import '../../widgets/app_fade_in.dart';
+import '../../core/theme/app_haptics.dart';
+import '../../widgets/app_pressable.dart';
+import '../../core/utils/friendly_error.dart';
+import '../../core/utils/input_rules.dart';
+import '../../widgets/app_refresh.dart';
+import '../../widgets/app_confirm_sheet.dart';
+import '../../widgets/app_controller_scope.dart';
 
 class AdminPromoScreen extends StatefulWidget {
-  const AdminPromoScreen({super.key});
+  const AdminPromoScreen({super.key, this.promosStream});
+
+  /// Untuk tes; null berarti data langsung dari Firestore.
+  final Stream<List<Map<String, dynamic>>>? promosStream;
 
   @override
   State<AdminPromoScreen> createState() => _AdminPromoScreenState();
 }
 
 class _AdminPromoScreenState extends State<AdminPromoScreen> {
-  final FirebaseFirestore _db = FirebaseFirestore.instance;
+  FirebaseFirestore get _db => FirebaseBackend.firestore;
 
   Stream<List<Map<String, dynamic>>> _streamPromos() {
     return _db.collection('promos').snapshots().map((snapshot) {
@@ -25,12 +39,11 @@ class _AdminPromoScreenState extends State<AdminPromoScreen> {
 
   void _showFirebaseError(String action, Object error) {
     if (!mounted) return;
-    final detail = error is FirebaseException ? error.code : error.toString();
-    debugPrint('Promo $action failed: $error');
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Gagal $action ($detail). Coba lagi.'),
-        backgroundColor: Colors.redAccent,
+        content:
+            Text(friendlyError(error, fallback: 'Gagal $action. Coba lagi.')),
+        backgroundColor: AppColors.primary,
       ),
     );
   }
@@ -43,114 +56,116 @@ class _AdminPromoScreenState extends State<AdminPromoScreen> {
       text: (promo?['discount'] ?? '').toString().replaceAll('%', ''),
     );
 
+    final formKey = GlobalKey<FormState>();
+
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.cardBg,
-        title: Text(
-          isEditing ? 'Edit Promo' : 'Tambah Promo Baru',
-          style: GoogleFonts.poppins(
-              color: AppColors.textPrimary, fontWeight: FontWeight.bold),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: titleController,
-              style: const TextStyle(color: AppColors.textPrimary),
-              decoration: const InputDecoration(
-                  labelText: 'Judul Promo',
-                  labelStyle: TextStyle(color: AppColors.textMuted)),
+      builder: (ctx) => AppControllerScope(
+          controllers: [titleController, codeController, discountController],
+          child: AlertDialog(
+            backgroundColor: AppColors.cardBg,
+            title: Text(
+              isEditing ? 'Edit Promo' : 'Tambah Promo Baru',
+              style: context.text.body.copyWith(
+                  color: AppColors.textPrimary, fontWeight: FontWeight.bold),
             ),
-            TextField(
-              controller: codeController,
-              style: const TextStyle(color: AppColors.textPrimary),
-              decoration: const InputDecoration(
-                  labelText: 'Kode Promo',
-                  labelStyle: TextStyle(color: AppColors.textMuted)),
+            content: Form(
+              key: formKey,
+              autovalidateMode: AutovalidateMode.onUserInteraction,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextFormField(
+                    controller: titleController,
+                    maxLength: InputLimits.promoTitle,
+                    validator: (v) => validateRequired(v, label: 'Judul promo'),
+                    style: const TextStyle(color: AppColors.textPrimary),
+                    decoration: const InputDecoration(
+                        labelText: 'Judul Promo',
+                        labelStyle: TextStyle(color: AppColors.textMuted)),
+                  ),
+                  TextFormField(
+                    controller: codeController,
+                    maxLength: InputLimits.promoCode,
+                    textCapitalization: TextCapitalization.characters,
+                    validator: (v) => validateRequired(v, label: 'Kode promo'),
+                    style: const TextStyle(color: AppColors.textPrimary),
+                    decoration: const InputDecoration(
+                        labelText: 'Kode Promo',
+                        labelStyle: TextStyle(color: AppColors.textMuted)),
+                  ),
+                  TextFormField(
+                    controller: discountController,
+                    validator: validateDiscount,
+                    style: const TextStyle(color: AppColors.textPrimary),
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                        labelText: 'Besar Diskon (%)',
+                        labelStyle: TextStyle(color: AppColors.textMuted)),
+                  ),
+                ],
+              ),
             ),
-            TextField(
-              controller: discountController,
-              style: const TextStyle(color: AppColors.textPrimary),
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                  labelText: 'Besar Diskon (%)',
-                  labelStyle: TextStyle(color: AppColors.textMuted)),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Batal', style: TextStyle(color: Colors.grey)),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              if (titleController.text.isNotEmpty &&
-                  codeController.text.isNotEmpty) {
-                try {
-                  final data = {
-                    'title': titleController.text.trim(),
-                    'code': codeController.text.trim().toUpperCase(),
-                    'discount': '${discountController.text.trim()}%',
-                    'isActive': promo?['isActive'] ?? true,
-                    'updatedAt': FieldValue.serverTimestamp(),
-                  };
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Batal',
+                    style: TextStyle(color: AppColors.textMuted)),
+              ),
+              AppPressable(
+                  child: ElevatedButton(
+                onPressed: () async {
+                  final discount = parseDiscount(discountController.text);
+                  if (formKey.currentState!.validate() && discount != null) {
+                    try {
+                      final data = {
+                        'title': titleController.text.trim(),
+                        'code': codeController.text.trim().toUpperCase(),
+                        'discount': '$discount%',
+                        'isActive': promo?['isActive'] ?? true,
+                        'updatedAt': FieldValue.serverTimestamp(),
+                      };
 
-                  if (isEditing && promo['id'] != null) {
-                    await _db
-                        .collection('promos')
-                        .doc(promo['id'])
-                        .update(data);
-                  } else {
-                    data['createdAt'] = FieldValue.serverTimestamp();
-                    await _db.collection('promos').add(data);
+                      if (isEditing && promo['id'] != null) {
+                        await _db
+                            .collection('promos')
+                            .doc(promo['id'])
+                            .update(data);
+                      } else {
+                        data['createdAt'] = FieldValue.serverTimestamp();
+                        await _db.collection('promos').add(data);
+                      }
+                      if (ctx.mounted) Navigator.pop(ctx);
+                    } catch (error) {
+                      _showFirebaseError('menyimpan promo', error);
+                    }
                   }
-                  if (ctx.mounted) Navigator.pop(ctx);
-                } catch (error) {
-                  _showFirebaseError('menyimpan promo', error);
-                }
-              }
-            },
-            style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFFF3B45)),
-            child: Text(isEditing ? 'Simpan' : 'Tambah'),
-          ),
-        ],
-      ),
+                },
+                style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary),
+                child: Text(isEditing ? 'Simpan' : 'Tambah'),
+              )),
+            ],
+          )),
     );
   }
 
-  void _confirmDeletePromo(String id, String title) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.cardBg,
-        title: Text('Hapus Promo?',
-            style: GoogleFonts.poppins(
-                color: AppColors.textPrimary, fontWeight: FontWeight.bold)),
-        content: Text('Apakah Anda yakin ingin menghapus "$title"?',
-            style: GoogleFonts.poppins(color: AppColors.textMuted)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Batal', style: TextStyle(color: Colors.grey)),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              try {
-                await _db.collection('promos').doc(id).delete();
-                if (ctx.mounted) Navigator.pop(ctx);
-              } catch (error) {
-                _showFirebaseError('menghapus promo', error);
-              }
-            },
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
-            child: const Text('Hapus'),
-          ),
-        ],
-      ),
+  Future<void> _confirmDeletePromo(String id, String title) async {
+    final confirmed = await showAppConfirmSheet(
+      context,
+      title: 'Hapus promo?',
+      message:
+          'Promo "$title" akan dihapus dan tidak tampil lagi untuk pelanggan.',
+      confirmLabel: 'Hapus promo',
+      destructive: true,
     );
+    if (!confirmed) return;
+    AppHaptics.destructive();
+    try {
+      await _db.collection('promos').doc(id).delete();
+    } catch (error) {
+      _showFirebaseError('menghapus promo', error);
+    }
   }
 
   @override
@@ -161,127 +176,115 @@ class _AdminPromoScreenState extends State<AdminPromoScreen> {
         backgroundColor: AppColors.cardBg,
         elevation: 0,
         title: Text('Kelola Promo',
-            style: GoogleFonts.poppins(
-                fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+            style: context.text.title.copyWith(
+                fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
       ),
-      body: StreamBuilder<List<Map<String, dynamic>>>(
-        stream: _streamPromos(),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(
-                child: CircularProgressIndicator(color: Color(0xFFFF3B45)));
-          }
-          if (snapshot.hasError) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.cloud_off, color: Colors.redAccent),
-                    const SizedBox(height: 12),
-                    Text(
-                      'Gagal memuat promo dari Firebase. '
-                      '${snapshot.error is FirebaseException ? (snapshot.error as FirebaseException).code : snapshot.error}',
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.poppins(color: AppColors.textPrimary),
-                    ),
-                    const SizedBox(height: 12),
-                    OutlinedButton(
-                      onPressed: () => setState(() {}),
-                      child: const Text('Coba lagi'),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }
+      body: SafeArea(
+          top: false,
+          child: AppRefresh(
+              builder: (_) => StreamBuilder<List<Map<String, dynamic>>>(
+                    stream: widget.promosStream ?? _streamPromos(),
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState == ConnectionState.waiting) {
+                        return const AppSkeletonList(itemHeight: 110);
+                      }
+                      if (snapshot.hasError) {
+                        return AppErrorState(
+                            title: 'Promo gagal dimuat',
+                            onRetry: () => setState(() {}));
+                      }
 
-          final promos = snapshot.data ?? [];
-          if (promos.isEmpty) {
-            return Center(
-              child: Text(
-                'Belum ada promo. Tambahkan promo baru.',
-                style: GoogleFonts.poppins(color: AppColors.textMuted),
-              ),
-            );
-          }
-          return ListView.separated(
-            padding: const EdgeInsets.all(16),
-            itemCount: promos.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 12),
-            itemBuilder: (context, index) {
-              final promo = promos[index];
-              final bool isActive = promo['isActive'] ?? true;
-              final String id = promo['id'] ?? '';
+                      final promos = snapshot.data ?? [];
+                      if (promos.isEmpty) {
+                        return const AppEmptyState(
+                            icon: Icons.local_offer_outlined,
+                            title: 'Belum ada promo',
+                            message: 'Tambahkan promo baru dengan tombol +.');
+                      }
+                      return ListView.separated(
+                        padding: const EdgeInsets.all(16),
+                        itemCount: promos.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 12),
+                        itemBuilder: (context, index) => AppFadeIn(
+                          index: index,
+                          child: (() {
+                            final promo = promos[index];
+                            final bool isActive = promo['isActive'] ?? true;
+                            final String id = promo['id'] ?? '';
 
-              return Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: AppColors.cardBg,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.outline),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(promo['title'] ?? '',
-                              style: GoogleFonts.poppins(
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.textPrimary,
-                                  fontSize: 15)),
-                          const SizedBox(height: 4),
-                          Text('Kode: ${promo['code'] ?? ''}',
-                              style: GoogleFonts.poppins(
-                                  fontSize: 12, color: AppColors.textMuted)),
-                          Text('Diskon: ${promo['discount'] ?? ''}',
-                              style: GoogleFonts.poppins(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  color: const Color(0xFFFF3B45))),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.edit_outlined,
-                          color: Color(0xFFFF3B45), size: 20),
-                      onPressed: () => _showPromoDialog(promo: promo),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.delete_outline,
-                          color: Colors.redAccent, size: 20),
-                      onPressed: () =>
-                          _confirmDeletePromo(id, promo['title'] ?? 'Promo'),
-                    ),
-                    Switch(
-                      value: isActive,
-                      activeThumbColor: const Color(0xFFFF3B45),
-                      onChanged: (val) async {
-                        if (id.isNotEmpty) {
-                          try {
-                            await _db
-                                .collection('promos')
-                                .doc(id)
-                                .update({'isActive': val});
-                          } catch (error) {
-                            _showFirebaseError('mengubah status promo', error);
-                          }
-                        }
-                      },
-                    ),
-                  ],
-                ),
-              );
-            },
-          );
-        },
-      ),
+                            return Container(
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: AppColors.cardBg,
+                                borderRadius: AppRadius.lgAll,
+                                border: Border.all(color: AppColors.outline),
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(promo['title'] ?? '',
+                                            style:
+                                                context.text.bodyLarge.copyWith(
+                                              fontWeight: FontWeight.bold,
+                                              color: AppColors.textPrimary,
+                                            )),
+                                        const SizedBox(height: 4),
+                                        Text('Kode: ${promo['code'] ?? ''}',
+                                            style: context.text.small.copyWith(
+                                                color: AppColors.textMuted)),
+                                        Text(
+                                            'Diskon: ${promo['discount'] ?? ''}',
+                                            style: context.text.small.copyWith(
+                                                fontWeight: FontWeight.bold,
+                                                color: AppColors.primary)),
+                                      ],
+                                    ),
+                                  ),
+                                  IconButton(
+                                    icon: const Icon(Icons.edit_outlined,
+                                        color: AppColors.primary, size: 20),
+                                    onPressed: () =>
+                                        _showPromoDialog(promo: promo),
+                                  ),
+                                  IconButton(
+                                    icon: const Icon(Icons.delete_outline,
+                                        color: AppColors.primary, size: 20),
+                                    onPressed: () => _confirmDeletePromo(
+                                        id, promo['title'] ?? 'Promo'),
+                                  ),
+                                  Switch(
+                                    value: isActive,
+                                    activeThumbColor: AppColors.primary,
+                                    onChanged: (val) async {
+                                      AppHaptics.selection();
+                                      if (id.isNotEmpty) {
+                                        try {
+                                          await _db
+                                              .collection('promos')
+                                              .doc(id)
+                                              .update({'isActive': val});
+                                        } catch (error) {
+                                          _showFirebaseError(
+                                              'mengubah status promo', error);
+                                        }
+                                      }
+                                    },
+                                  ),
+                                ],
+                              ),
+                            );
+                          })(),
+                        ),
+                      );
+                    },
+                  ))),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _showPromoDialog(),
-        backgroundColor: const Color(0xFFFF3B45),
+        backgroundColor: AppColors.primary,
         child: const Icon(Icons.add, color: Colors.white),
       ),
     );

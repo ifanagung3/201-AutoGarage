@@ -13,9 +13,9 @@ import 'package:auto_garage_201/screens/booking/estimasi_biaya_screen.dart';
 class DiagnosticFonts extends AssetManifest {
   @override
   List<String> listAssets() => [
-    for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold'])
-      'diagnostic-fonts/Poppins-$weight.ttf',
-  ];
+        for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold'])
+          'diagnostic-fonts/Poppins-$weight.ttf',
+      ];
   @override
   List<AssetMetadata>? getAssetVariants(String key) => null;
 }
@@ -43,7 +43,8 @@ void main() {
     }
   });
 
-  test('measurement rethrows original failure without logging its contents', () {
+  test('measurement rethrows original failure without logging its contents',
+      () {
     final messages = <String>[];
     final previous = debugPrint;
     debugPrint = (String? message, {int? wrapWidth}) {
@@ -52,7 +53,7 @@ void main() {
     try {
       final error = StateError('private-customer-value');
       expect(() => GarageDiagnostics.measure('test.compute', () => throw error),
-        throwsA(same(error)));
+          throwsA(same(error)));
       expect(messages.join(), isNot(contains('private-customer-value')));
       if (GarageDiagnostics.enabled) {
         expect(messages.last, contains('test.compute.error'));
@@ -62,7 +63,8 @@ void main() {
     }
   });
 
-  testWidgets('calculator produces result on first frame without API waiting', (tester) async {
+  testWidgets('calculator produces result on first frame without API waiting',
+      (tester) async {
     final initialAllowRuntimeFetching = GoogleFonts.config.allowRuntimeFetching;
     final initialAssetManifest = font_test.assetManifest;
     addTearDown(() {
@@ -71,7 +73,8 @@ void main() {
     });
     GoogleFonts.config.allowRuntimeFetching = false;
     font_test.assetManifest = DiagnosticFonts();
-    binding.defaultBinaryMessenger.setMockMessageHandler('flutter/assets', (message) async {
+    binding.defaultBinaryMessenger.setMockMessageHandler('flutter/assets',
+        (message) async {
       final key = const StringCodec().decodeMessage(message)!;
       if (key.startsWith('diagnostic-fonts/')) {
         return ByteData.sublistView(File(
@@ -79,9 +82,12 @@ void main() {
         ).readAsBytesSync());
       }
       final file = File('build/unit_test_assets/$key');
-      return file.existsSync() ? ByteData.sublistView(file.readAsBytesSync()) : null;
+      return file.existsSync()
+          ? ByteData.sublistView(file.readAsBytesSync())
+          : null;
     });
-    addTearDown(() => binding.defaultBinaryMessenger.setMockMessageHandler('flutter/assets', null));
+    addTearDown(() => binding.defaultBinaryMessenger
+        .setMockMessageHandler('flutter/assets', null));
     tester.view.physicalSize = const Size(430, 932);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -89,7 +95,12 @@ void main() {
     // Load fixture fonts before the first layout; Ahem's wide test glyphs can
     // otherwise introduce overflows unrelated to the device's actual fonts.
     await tester.runAsync(() async {
-      for (final weight in [FontWeight.w400, FontWeight.w500, FontWeight.w600, FontWeight.w700]) {
+      for (final weight in [
+        FontWeight.w400,
+        FontWeight.w500,
+        FontWeight.w600,
+        FontWeight.w700
+      ]) {
         GoogleFonts.poppins(fontWeight: weight);
       }
       await GoogleFonts.pendingFonts();
