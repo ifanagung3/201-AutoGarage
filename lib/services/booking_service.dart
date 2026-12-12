@@ -187,7 +187,14 @@ class BookingService {
           if (stillActive.length >= maxActiveBookings) {
             throw ActiveBookingLimitException();
           }
-          tx.set(docRef, {...newBooking.toFirestore(), 'slotId': slotId});
+          // firestore.rules mewajibkan nama pemesan sama dengan nama di
+          // profil; displayName akun login bisa berbeda (mis. nama Google).
+          final profileName = profile.data()?['name'];
+          tx.set(docRef, {
+            ...newBooking.toFirestore(),
+            if (profileName is String) 'userName': profileName,
+            'slotId': slotId,
+          });
           tx.set(slotRef, {
             'bookingIds': [...taken, docRef.id]
           });
