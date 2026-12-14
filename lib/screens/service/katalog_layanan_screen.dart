@@ -8,6 +8,7 @@ import '../../services/service_catalog_repository.dart';
 import '../../widgets/app_fade_in.dart';
 import '../../widgets/app_refresh.dart';
 import '../../widgets/app_select_card.dart';
+import '../../widgets/app_service_price.dart';
 import '../../widgets/app_states.dart';
 
 /// Seluruh layanan bengkel, dimuat dari assets/data/services.json.
@@ -125,16 +126,7 @@ class _KatalogLayananScreenState extends State<KatalogLayananScreen> {
                         icon: service.icon,
                         title: service.name,
                         subtitle: service.description,
-                        footer: Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: Text(
-                            service.priceLabel,
-                            style: context.text.small.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.accentRed,
-                            ),
-                          ),
-                        ),
+                        footer: AppServicePrice(service: service),
                         selected: false,
                         onTap: () => context.pushNamed(
                           'serviceDetail',
