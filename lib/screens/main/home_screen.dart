@@ -355,7 +355,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             Flexible(
                               child: TextButton(
                                 onPressed: () =>
-                                    context.pushNamed('bookingVehicle'),
+                                    context.pushNamed('serviceCatalog'),
                                 child: const Text(
                                   'Lihat semua',
                                   maxLines: 1,

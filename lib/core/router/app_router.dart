@@ -19,6 +19,7 @@ import '../../screens/main/riwayat_servis_screen.dart';
 import '../../screens/riwayat/riwayat_detail_screen.dart';
 import '../../screens/main/akun_screen.dart';
 import '../../screens/service/service_detail_screen.dart';
+import '../../screens/service/katalog_layanan_screen.dart';
 import '../../screens/booking/booking_kendaraan_screen.dart';
 import '../../screens/booking/booking_layanan_screen.dart';
 import '../../screens/booking/booking_tanggal_screen.dart';
@@ -153,6 +154,11 @@ final appRouter = GoRouter(
             name: 'account',
             pageBuilder: (c, s) => AppMotion.tabPage(s, const AkunScreen())),
       ],
+    ),
+    _page(
+      path: '/katalog',
+      name: 'serviceCatalog',
+      builder: (c, s) => const KatalogLayananScreen(),
     ),
     _page(
       path: '/service/detail',
