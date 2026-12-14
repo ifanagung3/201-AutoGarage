@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../core/utils/data_parse.dart';
+
 class GarageService {
   const GarageService({
+    this.id = '',
     required this.name,
     required this.description,
     required this.priceLabel,
@@ -13,6 +16,65 @@ class GarageService {
     this.options = const [],
   });
 
+  /// Membaca satu item dari assets/data/services.json. Field yang hilang
+  /// atau bertipe salah diganti nilai bawaan, supaya satu item rusak tidak
+  /// menghentikan seluruh katalog.
+  factory GarageService.fromJson(Map<String, dynamic> json) {
+    final options = json['options'];
+    return GarageService(
+      id: asString(json['id']),
+      name: asString(json['name']),
+      description: asString(json['description']),
+      priceLabel: asString(json['priceLabel']),
+      basePrice: asInt(json['basePrice']),
+      group: asString(json['group'], fallback: 'Lainnya'),
+      icon: iconFor(asStringOrNull(json['icon'])),
+      priceNote: asStringOrNull(json['priceNote']),
+      estimationCategory: asStringOrNull(json['estimationCategory']),
+      options:
+          options is List ? options.whereType<String>().toList() : const [],
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'description': description,
+        'priceLabel': priceLabel,
+        'basePrice': basePrice,
+        'group': group,
+        'icon': iconKeyOf(icon),
+        'priceNote': priceNote,
+        'estimationCategory': estimationCategory,
+        'options': options,
+      };
+
+  /// Nama ikon di JSON. IconData tidak bisa disimpan sebagai teks, jadi
+  /// JSON menyimpan kuncinya dan model memetakannya ke ikon Material.
+  static const icons = <String, IconData>{
+    'build_circle': Icons.build_circle_outlined,
+    'oil_barrel': Icons.oil_barrel_outlined,
+    'settings': Icons.settings_outlined,
+    'car_repair': Icons.car_repair_outlined,
+    'ac_unit': Icons.ac_unit_outlined,
+    'tune': Icons.tune_outlined,
+    'tire_repair': Icons.tire_repair_outlined,
+    'memory': Icons.memory_outlined,
+    'science': Icons.science_outlined,
+    'air': Icons.air_outlined,
+  };
+
+  static IconData iconFor(String? key) =>
+      icons[key] ?? Icons.miscellaneous_services_outlined;
+
+  static String? iconKeyOf(IconData icon) {
+    for (final entry in icons.entries) {
+      if (entry.value == icon) return entry.key;
+    }
+    return null;
+  }
+
+  final String id;
   final String name;
   final String description;
   final String priceLabel;
@@ -24,9 +86,33 @@ class GarageService {
   final List<String> options;
 }
 
+/// Pembungkus daftar layanan: membaca kunci "data" pada JSON berlapis
+/// lalu memetakan setiap elemen dengan [GarageService.fromJson].
+class GarageServiceSeries {
+  const GarageServiceSeries({required this.data});
+
+  factory GarageServiceSeries.fromJson(Map<String, dynamic> json) {
+    final list = json['data'];
+    return GarageServiceSeries(
+      data: list is List
+          ? list
+              .whereType<Map<String, dynamic>>()
+              .map(GarageService.fromJson)
+              .toList()
+          : const [],
+    );
+  }
+
+  final List<GarageService> data;
+
+  Map<String, dynamic> toJson() =>
+      {'data': data.map((service) => service.toJson()).toList()};
+}
+
 class GarageServiceCatalog {
   static const services = <GarageService>[
     GarageService(
+      id: 'servis-berkala',
       name: 'Servis Berkala',
       description:
           'Tune-up, pembersihan throttle body, pemeriksaan 40 titik dan sistem rem.',
@@ -37,6 +123,7 @@ class GarageServiceCatalog {
       estimationCategory: 'Servis Rutin',
     ),
     GarageService(
+      id: 'ganti-oli',
       name: 'Ganti Oli Mesin & Transmisi',
       description:
           'Pilihan oli sesuai spesifikasi kendaraan dan penggantian filter oli.',
@@ -48,6 +135,7 @@ class GarageServiceCatalog {
       estimationCategory: 'Servis Rutin',
     ),
     GarageService(
+      id: 'overhaul-mesin',
       name: 'Overhaul Mesin (Turun Mesin)',
       description:
           'Pemeriksaan ruang bakar, skir klep, packing, piston dan komponen mesin.',
@@ -60,6 +148,7 @@ class GarageServiceCatalog {
       estimationCategory: 'Overhaul Mesin',
     ),
     GarageService(
+      id: 'rem-understeel',
       name: 'Perawatan Sistem Rem & Understeel',
       description: 'Pemeriksaan rem, kampas, bushing arm dan shock absorber.',
       priceLabel: 'Rp 200.000',
@@ -70,6 +159,7 @@ class GarageServiceCatalog {
       estimationCategory: 'Kaki-kaki',
     ),
     GarageService(
+      id: 'ac-service',
       name: 'AC Service',
       description: 'Pembersihan dan pengisian freon AC.',
       priceLabel: 'Rp 200.000',
@@ -79,6 +169,7 @@ class GarageServiceCatalog {
       estimationCategory: 'AC Service',
     ),
     GarageService(
+      id: 'tune-up',
       name: 'Tune Up',
       description: 'Pembersihan mesin dan penyetelan performa.',
       priceLabel: 'Rp 300.000',
@@ -88,6 +179,7 @@ class GarageServiceCatalog {
       estimationCategory: 'Tune Up',
     ),
     GarageService(
+      id: 'ganti-ban',
       name: 'Ganti Ban',
       description: 'Penggantian dan balancing ban mobil.',
       priceLabel: 'Rp 400.000',
@@ -97,6 +189,7 @@ class GarageServiceCatalog {
       estimationCategory: 'Ganti Ban',
     ),
     GarageService(
+      id: 'tuning-ecu',
       name: 'Tuning ECU & Remap Stage 1 / 2',
       description: 'Optimasi kurva torsi dan tenaga; dyno baseline termasuk.',
       priceLabel: 'Rp 800.000–2.500.000',
@@ -107,6 +200,7 @@ class GarageServiceCatalog {
       options: ['Stage 1', 'Stage 2'],
     ),
     GarageService(
+      id: 'purging-diesel',
       name: 'Purging Diesel & Kalibrasi Injektor',
       description: 'Pembersihan deposit solar common rail tanpa bongkar mesin.',
       priceLabel: 'Rp 450.000',
@@ -115,6 +209,7 @@ class GarageServiceCatalog {
       icon: Icons.science_outlined,
     ),
     GarageService(
+      id: 'downpipe-stainless',
       name: 'Pemasangan Downpipe Stainless 304',
       description:
           'Pilihan PnP untuk Innova, Fortuner dan Pajero; konfirmasi kecocokan kendaraan.',
