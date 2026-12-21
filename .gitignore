@@ -63,3 +63,8 @@ app.*.map.json
 
 # Android build reports
 /android/build/
+
+# Test files live on the "tests" branch
+/test/
+/integration_test/
+/firestore_test/

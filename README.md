@@ -3,7 +3,7 @@
 
 [![Flutter](https://img.shields.io/badge/Flutter-3.47.5-02569B?logo=flutter)](https://flutter.dev)
 [![Firebase](https://img.shields.io/badge/Firebase-Firestore_%26_Auth-FFCA28?logo=firebase)](https://firebase.google.com)
-[![Flutter tests](https://github.com/ifanagung3/201-AutoGarage/actions/workflows/flutter-tests.yml/badge.svg)](https://github.com/ifanagung3/201-AutoGarage/actions/workflows/flutter-tests.yml)
+[![Flutter analyze](https://github.com/ifanagung3/201-AutoGarage/actions/workflows/flutter-analyze.yml/badge.svg)](https://github.com/ifanagung3/201-AutoGarage/actions/workflows/flutter-analyze.yml)
 
 ---
 
@@ -84,20 +84,6 @@ jaringan privat; emulator Android memakai default `10.0.2.2`. Build release
 harus diberi URL HTTPS yang telah di-deploy, misalnya
 `--dart-define=ML_API_URL=https://api.example.com/predict`. Jika URL release
 kosong atau bukan HTTPS, aplikasi memakai estimator lokal di perangkat.
-
-### 2. Jalankan Unit Test:
-```bash
-flutter test
-```
-
-### 3. Uji Aturan Firestore (Security Rules):
-```bash
-npm install --prefix firestore_test
-npx firebase-tools emulators:exec --only firestore --project demo-autogarage "npm --prefix firestore_test test"
-```
-
-Rules diuji di emulator Firestore (port 8085) dengan project demo, jadi data
-Firebase produksi tidak tersentuh. Emulator memerlukan Java 21+.
 
 ---
 
