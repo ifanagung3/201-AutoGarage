@@ -7,6 +7,7 @@ import '../../models/garage_service.dart';
 import '../../models/vehicle_model.dart';
 import '../../core/theme/app_typography.dart';
 import '../../widgets/app_select_card.dart';
+import '../../widgets/app_service_price.dart';
 import 'widgets/booking_progress.dart';
 
 class BookingLayananScreen extends StatefulWidget {
@@ -179,7 +180,7 @@ class _BookingLayananScreenState extends State<BookingLayananScreen> {
                           icon: service.icon,
                           title: service.name,
                           subtitle: service.description,
-                          footer: _ServicePrice(service: service),
+                          footer: AppServicePrice(service: service),
                           selected:
                               widget.initialDraft?.serviceName == service.name,
                           onTap: () => _selectService(service, vehicle),
@@ -189,39 +190,6 @@ class _BookingLayananScreenState extends State<BookingLayananScreen> {
                 ],
               ),
       ),
-    );
-  }
-}
-
-/// Harga dan catatan harga di bawah keterangan layanan.
-class _ServicePrice extends StatelessWidget {
-  const _ServicePrice({required this.service});
-
-  final GarageService service;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SizedBox(height: 4),
-        Text(
-          service.priceLabel,
-          style: context.text.small.copyWith(
-            fontWeight: FontWeight.w700,
-            color: AppColors.accentRed,
-          ),
-        ),
-        if (service.priceNote != null)
-          Text(
-            service.priceNote!,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: context.text.caption.copyWith(
-              color: AppColors.textMuted,
-            ),
-          ),
-      ],
     );
   }
 }

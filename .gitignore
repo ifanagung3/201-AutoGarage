@@ -60,3 +60,11 @@ app.*.map.json
 
 # Kilo Code editor config (local only)
 .kilo/
+
+# Android build reports
+/android/build/
+
+# Test files live on the "tests" branch
+/test/
+/integration_test/
+/firestore_test/

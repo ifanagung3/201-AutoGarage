@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import '../../core/theme/app_colors.dart';
 import '../../models/booking_model.dart';
@@ -172,10 +173,13 @@ class _AdminBookingScreenState extends State<AdminBookingScreen>
                   autovalidateMode: AutovalidateMode.onUserInteraction,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
+                    spacing: 12,
                     children: [
                       TextFormField(
                         controller: nameController,
-                        maxLength: InputLimits.name,
+                        inputFormatters: [
+                          LengthLimitingTextInputFormatter(InputLimits.name),
+                        ],
                         validator: (v) => validateRequired(v, label: 'Nama'),
                         style: const TextStyle(color: AppColors.textPrimary),
                         decoration: const InputDecoration(
@@ -185,7 +189,9 @@ class _AdminBookingScreenState extends State<AdminBookingScreen>
                       ),
                       TextFormField(
                         controller: phoneController,
-                        maxLength: InputLimits.phone,
+                        inputFormatters: [
+                          LengthLimitingTextInputFormatter(InputLimits.phone),
+                        ],
                         style: const TextStyle(color: AppColors.textPrimary),
                         keyboardType: TextInputType.phone,
                         decoration: const InputDecoration(
@@ -195,7 +201,10 @@ class _AdminBookingScreenState extends State<AdminBookingScreen>
                       ),
                       TextFormField(
                         controller: vehicleController,
-                        maxLength: InputLimits.brand + InputLimits.model,
+                        inputFormatters: [
+                          LengthLimitingTextInputFormatter(
+                              InputLimits.brand + InputLimits.model),
+                        ],
                         validator: (v) =>
                             validateRequired(v, label: 'Kendaraan'),
                         style: const TextStyle(color: AppColors.textPrimary),
@@ -207,7 +216,9 @@ class _AdminBookingScreenState extends State<AdminBookingScreen>
                       ),
                       TextFormField(
                         controller: platController,
-                        maxLength: InputLimits.plate,
+                        inputFormatters: [
+                          LengthLimitingTextInputFormatter(InputLimits.plate),
+                        ],
                         textCapitalization: TextCapitalization.characters,
                         validator: (v) =>
                             validateRequired(v, label: 'Nomor plat'),
@@ -323,14 +334,11 @@ class _AdminBookingScreenState extends State<AdminBookingScreen>
                         onChanged: (value) =>
                             setLocal(() => time = value ?? time),
                       ),
-                      Padding(
-                        padding: const EdgeInsets.only(top: 12),
-                        child: Text(
-                          'Biaya awal ${service.priceLabel}. Bisa diubah nanti '
-                          'lewat menu Estimasi.',
-                          style: context.text.small
-                              .copyWith(color: AppColors.textMuted),
-                        ),
+                      Text(
+                        'Biaya awal ${service.priceLabel}. Bisa diubah nanti '
+                        'lewat menu Estimasi.',
+                        style: context.text.small
+                            .copyWith(color: AppColors.textMuted),
                       ),
                     ],
                   ),
@@ -459,6 +467,7 @@ class _AdminBookingScreenState extends State<AdminBookingScreen>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 12,
               children: [
                 Text(
                   '${booking.vehiclePlat} (${booking.vehicleName})',

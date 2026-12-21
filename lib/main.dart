@@ -119,19 +119,23 @@ const _darkScreens = {
 };
 
 /// Ikon status bar putih untuk layar gelap, hitam untuk layar terang.
+///
+/// Halaman Admin berlatar terang di bawah status bar (tajuk gelap Dasbor
+/// dimulai di bawahnya), jadi ikonnya hitam; menu bawah Admin tetap gelap.
 SystemUiOverlayStyle systemUiStyleFor(String path) {
-  final isAdmin = path.startsWith('/admin');
-  if (isAdmin || _darkScreens.contains(path)) {
+  if (_darkScreens.contains(path)) {
     return SystemUiOverlayStyle.light.copyWith(
       statusBarColor: Colors.transparent,
-      systemNavigationBarColor:
-          isAdmin ? const Color(0xFF0F172A) : const Color(0xFF0B0E13),
+      systemNavigationBarColor: const Color(0xFF0B0E13),
       systemNavigationBarIconBrightness: Brightness.light,
     );
   }
+  final isAdmin = path.startsWith('/admin');
   return SystemUiOverlayStyle.dark.copyWith(
     statusBarColor: Colors.transparent,
-    systemNavigationBarColor: const Color(0xFFF6F7F9),
-    systemNavigationBarIconBrightness: Brightness.dark,
+    systemNavigationBarColor:
+        isAdmin ? const Color(0xFF0F172A) : const Color(0xFFF6F7F9),
+    systemNavigationBarIconBrightness:
+        isAdmin ? Brightness.light : Brightness.dark,
   );
 }
