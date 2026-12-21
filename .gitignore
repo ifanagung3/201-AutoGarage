@@ -60,3 +60,6 @@ app.*.map.json
 
 # Kilo Code editor config (local only)
 .kilo/
+
+# Android build reports
+/android/build/
