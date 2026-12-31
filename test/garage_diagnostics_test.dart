@@ -106,7 +106,7 @@ void main() {
       await GoogleFonts.pendingFonts();
     });
     await tester.pumpWidget(const MaterialApp(home: EstimasiBiayaScreen()));
-    expect(find.text('Hasil Prediksi Estimasi'), findsOneWidget);
+    expect(find.text('Estimasi Biaya Total'), findsOneWidget);
     expect(find.text('Menghitung estimasi biaya...'), findsNothing);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);

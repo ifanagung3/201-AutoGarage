@@ -15,6 +15,22 @@ class _TestFirestore extends Fake implements FirebaseFirestore {
   @override
   CollectionReference<Map<String, dynamic>> collection(String path) =>
       _TestCollection();
+
+  @override
+  Future<T> runTransaction<T>(
+    TransactionHandler<T> transactionHandler, {
+    Duration timeout = const Duration(seconds: 30),
+    int maxAttempts = 5,
+  }) =>
+      transactionHandler(_TestTransaction());
+}
+
+class _TestTransaction extends Fake implements Transaction {
+  @override
+  Future<DocumentSnapshot<T>> get<T extends Object?>(
+    DocumentReference<T> documentReference,
+  ) =>
+      documentReference.get();
 }
 
 class _TestCollection extends Fake

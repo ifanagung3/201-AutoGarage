@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:auto_garage_201/models/service_estimation_model.dart';
 import 'package:auto_garage_201/services/random_forest_service.dart';
 import 'package:auto_garage_201/services/cache_service.dart';
@@ -45,7 +47,8 @@ void main() {
                     vehicleType: type,
                     year: 2018,
                     kilometer: 75000,
-                    replaceEngineOil: false,
+                    // Tipe bodi hanya mengubah harga suku cadang.
+                    replaceEngineOil: true,
                   ),
                 )
                 .estimatedCost,
@@ -129,15 +132,23 @@ void main() {
       addTearDown(() => service.apiUrl = originalUrl);
       service.apiUrl = 'http://example.com/predict';
 
-      final result = await service.predictViaApi(
-        carBrand: 'URL Guard',
-        carModel: 'Test',
-        carYear: 2020,
-        serviceType: 'HTTPS Guard',
-        mileage: 10000,
-        componentCount: 1,
+      var requests = 0;
+      final result = await http.runWithClient(
+        () => service.predictViaApi(
+          carBrand: 'URL Guard',
+          carModel: 'Test',
+          carYear: 2020,
+          serviceType: 'Tune Up',
+          mileage: 10000,
+          componentCount: 1,
+        ),
+        () => MockClient((_) async {
+          requests++;
+          return http.Response('{"estimated_cost": 1}', 200);
+        }),
       );
 
+      expect(requests, 0);
       expect(result.isFromRemoteApi, isFalse);
       expect(result.estimatedCost, greaterThan(0));
     });
