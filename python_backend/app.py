@@ -1,59 +1,35 @@
-from flask import Flask, request, jsonify
-from flask_cors import CORS
-import pandas as pd
-import joblib
+"""REST API estimasi biaya servis dengan Random Forest Regression."""
+
 import os
 from datetime import datetime
+from pathlib import Path
+
+import joblib
+from flask import Flask, jsonify, request
+from flask_cors import CORS
+
+from fitur import masukan_katalog
 
 app = Flask(__name__)
 CORS(app)
 
-# Load Trained Model
-MODEL_COST_PATH = 'saved_models/model_cost.pkl'
+MODEL_PATH = Path(__file__).parent / 'saved_models' / 'model_cost.pkl'
+bundle = joblib.load(MODEL_PATH) if MODEL_PATH.exists() else None
 
-model_cost = None
 
-if os.path.exists(MODEL_COST_PATH):
-    model_cost = joblib.load(MODEL_COST_PATH)
-    print("✅ Model loaded successfully.")
-else:
-    print("⚠️ Saved model not found. Please run train_model.py first.")
+def _gagal(pesan, kode):
+    return jsonify({'error': pesan, 'status': 'failed'}), kode
 
-def generate_recommendation(service_type, mileage, component_count):
-    recommendations = []
-    if service_type == 'Tune Up':
-        recommendations.append("Disarankan melakukan pemeriksaan filter udara & pembersihan throttle body")
-    elif service_type == 'Servis Rutin':
-        recommendations.append("Pemeriksaan tekanan angin & penggantian oli mesin berkala")
-    elif service_type == 'AC Service':
-        recommendations.append("Pembersihan evaporator dan ganti freon AC")
-    else:
-        recommendations.append("Pemeriksaan umum kondisi komponen kendaraan")
 
-    if mileage > 50000:
-        recommendations.append("Cek kondisi kampas rem dan minyak rem")
-    if component_count > 3:
-        recommendations.append("Gunakan suku cadang orisinal untuk daya tahan lebih lama")
-
-    return " • ".join(recommendations)
-
-@app.route('/health', methods=['GET'])
-def health():
-    return jsonify({
-        "status": "online",
-        "service": "201 Auto Garage ML API",
-        "algorithm": "Random Forest Regression"
-    }), 200
-
-def _text(data, key, default):
-    value = data.get(key, default)
+def _text(data, key):
+    value = data.get(key)
     if not isinstance(value, str) or not value.strip() or len(value) > 80:
         raise ValueError(key)
     return value.strip()
 
 
-def _int(data, key, default, low, high):
-    value = data.get(key, default)
+def _int(data, key, low, high):
+    value = data.get(key)
     # bool adalah turunan int di Python; tolak agar True tidak jadi 1.
     if isinstance(value, bool) or not isinstance(value, (int, float, str)):
         raise ValueError(key)
@@ -66,58 +42,56 @@ def _int(data, key, default, low, high):
     return number
 
 
+@app.route('/health', methods=['GET'])
+def health():
+    return jsonify({
+        'status': 'online' if bundle else 'model_missing',
+        'service': '201 Auto Garage ML API',
+        'algorithm': 'Random Forest Regression',
+        'services': bundle['layanan'] if bundle else [],
+    }), 200
+
+
 @app.route('/predict', methods=['POST'])
 def predict():
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
-        return jsonify({"error": "Body harus berupa objek JSON.", "status": "failed"}), 400
+        return _gagal('Body harus berupa objek JSON.', 400)
     try:
-        car_brand = _text(data, 'car_brand', 'Toyota')
-        car_model = _text(data, 'car_model', 'Avanza')
-        car_year = _int(data, 'car_year', 2018, 1980, datetime.now().year + 1)
-        service_type = _text(data, 'service_type', 'Tune Up')
-        mileage = _int(data, 'mileage', 75000, 0, 2000000)
-        component_count = _int(data, 'component_count', 3, 0, 50)
+        car_brand = _text(data, 'car_brand')
+        car_model = _text(data, 'car_model')
+        car_year = _int(data, 'car_year', 1970, datetime.now().year + 1)
+        service_type = _text(data, 'service_type')
+        mileage = _int(data, 'mileage', 0, 2000000)
     except ValueError as error:
-        return jsonify({"error": f"Nilai '{error}' tidak valid.", "status": "failed"}), 400
+        return _gagal(f"Nilai '{error}' tidak valid.", 400)
+
+    # Tanpa model atau tanpa data latih, tidak ada angka pengganti: aplikasi
+    # menampilkan harga katalog.
+    if bundle is None:
+        return _gagal('Model belum dilatih. Jalankan train_model.py.', 503)
+    if service_type not in bundle['layanan']:
+        return _gagal('Belum cukup data untuk layanan ini.', 422)
 
     try:
-        input_df = pd.DataFrame([{
-            'car_brand': car_brand,
-            'car_model': car_model,
-            'car_year': car_year,
-            'service_type': service_type,
-            'mileage': mileage,
-            'component_count': component_count
-        }])
-
-        if model_cost:
-            pred_cost = float(model_cost.predict(input_df)[0])
-        else:
-            # Fallback estimation if model file not present
-            pred_cost = 350000 + (component_count * 150000)
-
-        # Round cost to nearest 5000
-        estimated_cost = round(pred_cost / 5000) * 5000
-        recommendation = generate_recommendation(service_type, mileage, component_count)
-
-        return jsonify({
-            "estimated_cost": estimated_cost,
-            "recommendation": recommendation,
-            "status": "success"
-        }), 200
-
+        masukan = masukan_katalog(car_brand, car_model, car_year, mileage,
+                                  service_type)
+        biaya = float(bundle['model'].predict(masukan)[0])
     except Exception:
         # Detail error hanya di log server, tidak dikirim ke klien.
         app.logger.exception('Prediksi gagal')
-        return jsonify({
-            "error": "Prediksi gagal diproses.",
-            "status": "failed"
-        }), 500
+        return _gagal('Prediksi gagal diproses.', 500)
+
+    return jsonify({
+        'estimated_cost': round(biaya / 5000) * 5000,
+        'status': 'success',
+    }), 200
+
 
 if __name__ == '__main__':
-    print("🚀 Starting 201 Auto Garage Random Forest API Server on port 5000...")
+    # Port 5000 dipakai AirPlay Receiver di macOS.
+    port = int(os.environ.get('PORT', 5001))
     # Debugger Werkzeug bisa menjalankan kode dari jaringan: hanya nyala bila
     # diminta lewat FLASK_DEBUG=1.
-    app.run(host='0.0.0.0', port=5000,
+    app.run(host='0.0.0.0', port=port,
             debug=os.environ.get('FLASK_DEBUG') == '1')

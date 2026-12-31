@@ -1,12 +1,12 @@
 {
-    "name": "auto_garage_201",
-    "short_name": "auto_garage_201",
+    "name": "201 Auto Garage Admin",
+    "short_name": "201 Admin",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "background_color": "#0F172A",
+    "theme_color": "#11151C",
+    "description": "Dashboard web admin 201 Auto Garage",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {

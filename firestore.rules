@@ -53,6 +53,7 @@ rules_version = '2';
 //   - bookingDate: timestamp (required)
 //   - bookingTime: string (required, 1..30 chars)
 //   - estimatedCost: number (required, 0..100000000; must match catalog price on create)
+//   - predictedCost: number (optional, > 0..100000000; Random Forest estimate shown at booking, immutable)
 //   - status: string (required, valid BookingStatus enum; 'Menunggu' on create)
 //   - currentStep: int (required, 0..5; 1 on create)
 //   - totalSteps: int (required, must be 5)
@@ -213,6 +214,15 @@ service cloud.firestore {
           && data.get('serviceOption', null) == null);
     }
 
+    // Prediksi Random Forest dikirim dari aplikasi, jadi tidak bisa dicocokkan
+    // dengan katalog dan tidak boleh dipakai untuk menilai model.
+    function isValidPredictedCost(data) {
+      return !('predictedCost' in data)
+        || (data.predictedCost is number
+          && data.predictedCost > 0
+          && data.predictedCost <= 100000000);
+    }
+
     function isValidBookingSchema(data) {
       return data.keys().hasAll([
           'userId', 'userName', 'userPhone', 'vehicleName', 'vehiclePlat',
@@ -225,7 +235,7 @@ service cloud.firestore {
           'vehicleYear', 'vehicleKm', 'serviceName', 'serviceOption',
           'bookingDate', 'bookingTime', 'estimatedCost', 'status',
           'currentStep', 'totalSteps', 'notes', 'createdAt', 'updatedAt',
-          'slotId'
+          'slotId', 'predictedCost'
         ])
         && data.userId is string && data.userId.size() > 0 && data.userId.size() <= 128
         && data.userName is string && data.userName.size() <= 100
@@ -238,6 +248,7 @@ service cloud.firestore {
         && data.bookingDate is timestamp
         && data.bookingTime is string && data.bookingTime.size() > 0 && data.bookingTime.size() <= 30
         && data.estimatedCost is number && data.estimatedCost >= 0 && data.estimatedCost <= 100000000
+        && isValidPredictedCost(data)
         && data.status in [
           'Menunggu', 'Proses Pengecekan', 'Sedang Dikerjakan',
           'Quality Check', 'Selesai', 'Dibatalkan'
@@ -567,6 +578,7 @@ service cloud.firestore {
           && isValidBookingSchema(request.resource.data)
           && request.resource.data.userId == resource.data.userId
           && request.resource.data.createdAt == resource.data.createdAt
+          && isSameOptionalField(request.resource.data, resource.data, 'predictedCost')
           && (isScheduleKept(request.resource.data, resource.data)
             || isAdminSlotMove(bookingId, request.resource.data, resource.data)))
         || (isVerifiedOwner(resource.data.userId)

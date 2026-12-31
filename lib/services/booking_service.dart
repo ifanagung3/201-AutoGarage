@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/intl.dart';
 
+import '../core/utils/data_parse.dart';
 import '../models/booking_model.dart';
 import 'garage_diagnostics.dart';
 
@@ -67,6 +68,19 @@ class BookingNotReschedulableException extends BookingRejectedException {
       'Menunggu.';
 }
 
+/// Status booking di server sudah bukan yang dilihat pengguna di layar, mis.
+/// pelanggan membatalkan saat admin menekan Terima. [status] null berarti
+/// booking sudah dihapus.
+class BookingChangedException extends BookingRejectedException {
+  BookingChangedException(this.status);
+  final String? status;
+  @override
+  String get message => status == null
+      ? 'Booking ini sudah dihapus.'
+      : 'Perubahan tidak disimpan karena status booking sudah menjadi '
+          '$status.';
+}
+
 class ActiveBookingLimitException extends BookingRejectedException {
   @override
   String get message => 'Kamu sudah punya $maxActiveBookings booking aktif. '
@@ -114,6 +128,7 @@ class BookingService {
     required DateTime bookingDate,
     required String bookingTime,
     required double estimatedCost,
+    double? predictedCost,
     String? notes,
     // Booking walk-in dari admin tidak ikut kuota per jam.
     bool enforceCapacity = true,
@@ -142,6 +157,7 @@ class BookingService {
       bookingDate: storedBookingDate(bookingDate),
       bookingTime: bookingTime,
       estimatedCost: estimatedCost,
+      predictedCost: predictedCost,
       status: BookingStatus.waiting,
       currentStep: 1,
       totalSteps: 5,
@@ -163,7 +179,11 @@ class BookingService {
     // Bila pelanggan lain mengubah slot di antara baca dan tulis transaksi,
     // aturan menolak tulisan yang dihitung dari data lama. Coba lagi selama
     // kursi masih ada; bila penuh, beri tahu pelanggan.
+    // Percobaan terakhir tanpa prediksi: aturan server yang belum mengenal
+    // predictedCost tidak boleh menggagalkan booking.
     for (var attempt = 1;; attempt++) {
+      final data = newBooking.toFirestore();
+      if (attempt == _bookingAttempts) data.remove('predictedCost');
       try {
         await _db.runTransaction((tx) async {
           final slot = await tx.get(slotRef);
@@ -191,7 +211,7 @@ class BookingService {
           // profil; displayName akun login bisa berbeda (mis. nama Google).
           final profileName = profile.data()?['name'];
           tx.set(docRef, {
-            ...newBooking.toFirestore(),
+            ...data,
             if (profileName is String) 'userName': profileName,
             'slotId': slotId,
           });
@@ -436,22 +456,46 @@ class BookingService {
         snapshot.docs.map((doc) => (id: doc.id, data: doc.data())));
   }
 
+  /// Admin mengubah status booking dari [from], yaitu status yang terlihat
+  /// di layar saat tombol ditekan. Bila di server statusnya sudah lain,
+  /// tidak ada yang ditulis dan [BookingChangedException] dilempar.
   Future<void> updateBookingStatus(
     String bookingId,
     String newStatus,
-    int step,
-  ) async {
-    final ref = _db.collection('bookings').doc(bookingId);
-    final data = (await ref.get()).data();
-    await ref.update({
-      'status': newStatus,
-      'currentStep': step,
-    });
+    int step, {
+    required String from,
+  }) async {
+    final data = await _changeStatus(bookingId, newStatus, step,
+        isAllowed: (current) => current == from);
+    if (data == null) return;
     if (newStatus == BookingStatus.cancelled) {
-      await _releaseSlot(bookingId, data?['slotId']);
+      await _releaseSlot(bookingId, data['slotId']);
     }
     final note = statusNotification(newStatus, _bookingLabel(data));
-    if (note != null) await _notifyCustomer(data?['userId'], note);
+    if (note != null) await _notifyCustomer(data['userId'], note);
+  }
+
+  /// Membaca status terbaru dan menulis yang baru dalam satu transaksi,
+  /// supaya perubahan orang lain di antaranya tidak tertimpa. Mengembalikan
+  /// data booking sebelum diubah, atau null bila statusnya memang sudah
+  /// [newStatus] (mis. tombol tertekan dua kali).
+  Future<Map<String, dynamic>?> _changeStatus(
+    String bookingId,
+    String newStatus,
+    int step, {
+    required bool Function(String current) isAllowed,
+  }) {
+    final ref = _db.collection('bookings').doc(bookingId);
+    return _db.runTransaction((tx) async {
+      final data = (await tx.get(ref)).data();
+      if (data == null) throw BookingChangedException(null);
+      // Bawaan yang sama dengan BookingModel.fromFirestore.
+      final current = asString(data['status'], fallback: BookingStatus.waiting);
+      if (current == newStatus) return null;
+      if (!isAllowed(current)) throw BookingChangedException(current);
+      tx.update(ref, {'status': newStatus, 'currentStep': step});
+      return data;
+    });
   }
 
   /// Admin mengubah estimasi biaya; pelanggan diberi tahu.
@@ -497,25 +541,15 @@ class BookingService {
     }
   }
 
-  /// Cancel Booking (User or Admin)
-  Future<void> cancelBooking(String bookingId) async {
-    final booking = await _db.collection('bookings').doc(bookingId).get();
-
-    if (!booking.exists) {
-      throw Exception('Booking not found');
-    }
-
-    final data = booking.data()!;
-    final status = data['status'] as String?;
-
-    if (status == BookingStatus.completed) {
-      throw Exception('Cannot cancel completed booking');
-    }
-
-    await _db.collection('bookings').doc(bookingId).update({
-      'status': BookingStatus.cancelled,
-      'currentStep': 0,
-    });
+  /// Membatalkan booking yang masih aktif (pelanggan atau admin). Isi [from]
+  /// bila pembatalan hanya boleh dari satu status, mis. pelanggan hanya
+  /// selama booking masih Menunggu.
+  Future<void> cancelBooking(String bookingId, {String? from}) async {
+    final data = await _changeStatus(bookingId, BookingStatus.cancelled, 0,
+        isAllowed: (current) => from == null
+            ? BookingStatus.active.contains(current)
+            : current == from);
+    if (data == null) return;
     await _releaseSlot(bookingId, data['slotId']);
     await _releaseActiveQuota(bookingId, data['userId']);
     // Dibatalkan admin: pelanggan diberi tahu (pembatalan sendiri dilewati).

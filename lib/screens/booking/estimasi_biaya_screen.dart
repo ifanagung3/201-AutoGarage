@@ -25,12 +25,13 @@ class _EstimasiBiayaScreenState extends State<EstimasiBiayaScreen> {
   final _currencyFormat =
       NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
 
-  String _selectedCategory = 'Servis Rutin';
+  String _selectedService = GarageServiceCatalog.services.first.name;
   String _selectedVehicleType = 'MPV';
   int _selectedYear = 2020;
   int _kilometer = 35000;
 
-  bool _replaceEngineOil = true;
+  // Semua mulai kosong: total awal sama dengan harga katalog layanan.
+  bool _replaceEngineOil = false;
   bool _replaceFilter = false;
   bool _replaceBrakePad = false;
   bool _replaceSparkPlugs = false;
@@ -39,15 +40,6 @@ class _EstimasiBiayaScreenState extends State<EstimasiBiayaScreen> {
   bool _isLoading = false;
   String? _errorMessage;
   Timer? _debounceTimer;
-
-  final List<String> _categories = [
-    'Servis Rutin',
-    'Tune Up',
-    'AC Service',
-    'Ganti Ban',
-    'Kaki-kaki',
-    'Overhaul Mesin',
-  ];
 
   final List<String> _vehicleTypes = [
     'MPV',
@@ -84,7 +76,7 @@ class _EstimasiBiayaScreenState extends State<EstimasiBiayaScreen> {
   void _calculateEstimation() {
     try {
       final input = ServiceEstimationInput(
-        category: _selectedCategory,
+        category: _selectedService,
         vehicleType: _selectedVehicleType,
         year: _selectedYear,
         kilometer: _kilometer,
@@ -119,6 +111,17 @@ class _EstimasiBiayaScreenState extends State<EstimasiBiayaScreen> {
     _calculateEstimation();
   }
 
+  String _bookingNote(ServiceEstimationResult result) {
+    final service = serviceForEstimation(_selectedService)!;
+    final from = service.maxPrice == null ? 'seharga' : 'mulai';
+    final price = _currencyFormat.format(result.laborCost);
+    final parts = result.sparepartCost > 0
+        ? ' Suku cadang belum termasuk; pilihannya dikonfirmasi bengkel '
+            'setelah pemeriksaan.'
+        : '';
+    return 'Booking dibuat untuk ${service.name} $from $price.$parts';
+  }
+
   void _handleBack() {
     if (context.canPop()) {
       context.pop();
@@ -129,8 +132,6 @@ class _EstimasiBiayaScreenState extends State<EstimasiBiayaScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final metrics = RandomForestService.instance.getModelMetrics();
-
     return PopScope(
       // Ada halaman di bawah: biarkan sistem yang pop, agar swipe back iOS
       // dan gesture back Android jalan. Tanpa itu, handler memakai fallback.
@@ -147,7 +148,7 @@ class _EstimasiBiayaScreenState extends State<EstimasiBiayaScreen> {
           foregroundColor: AppColors.textPrimary,
           elevation: 0,
           title: Text(
-            'Kalkulator Estimasi Biaya (Random Forest)',
+            'Kalkulator Estimasi Biaya',
             style: context.text.title.copyWith(
               fontWeight: FontWeight.w600,
               color: AppColors.textPrimary,
@@ -183,7 +184,7 @@ class _EstimasiBiayaScreenState extends State<EstimasiBiayaScreen> {
                             shape: BoxShape.circle,
                           ),
                           child: const Icon(
-                            Icons.auto_awesome,
+                            Icons.calculate_outlined,
                             color: Colors.white,
                             size: 28,
                           ),
@@ -194,7 +195,7 @@ class _EstimasiBiayaScreenState extends State<EstimasiBiayaScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Prediksi Biaya Berbasis Machine Learning',
+                                'Harga katalog ditambah suku cadang',
                                 style: context.text.body.copyWith(
                                   fontWeight: FontWeight.bold,
                                   color: Colors.white,
@@ -202,9 +203,7 @@ class _EstimasiBiayaScreenState extends State<EstimasiBiayaScreen> {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                metrics.rSquared == null
-                                    ? 'Random Forest Regression • belum dievaluasi'
-                                    : 'Random Forest Regression • R² ${metrics.rSquared!.toStringAsFixed(3)}',
+                                'Biaya akhir dikonfirmasi bengkel setelah pemeriksaan.',
                                 style: context.text.small.copyWith(
                                   color: Colors.white.withValues(alpha: 0.9),
                                 ),
@@ -235,7 +234,7 @@ class _EstimasiBiayaScreenState extends State<EstimasiBiayaScreen> {
                           ),
                           const SizedBox(height: 16),
 
-                          // Category Dropdown
+                          // Service Dropdown
                           Text(
                             'Jenis Layanan',
                             style: context.text.body
@@ -243,7 +242,8 @@ class _EstimasiBiayaScreenState extends State<EstimasiBiayaScreen> {
                           ),
                           const SizedBox(height: 6),
                           DropdownButtonFormField<String>(
-                            initialValue: _selectedCategory,
+                            isExpanded: true,
+                            initialValue: _selectedService,
                             decoration: InputDecoration(
                               filled: true,
                               fillColor: AppColors.softBg,
@@ -254,18 +254,29 @@ class _EstimasiBiayaScreenState extends State<EstimasiBiayaScreen> {
                               contentPadding: const EdgeInsets.symmetric(
                                   horizontal: 14, vertical: 12),
                             ),
-                            items: _categories
-                                .map((c) => DropdownMenuItem(
-                                    value: c,
-                                    child: Text(c, style: context.text.body)))
+                            items: GarageServiceCatalog.services
+                                .map((s) => DropdownMenuItem(
+                                    value: s.name,
+                                    child: Text(s.name,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: context.text.body)))
                                 .toList(),
                             onChanged: (val) {
                               if (val != null) {
-                                _selectedCategory = val;
+                                _selectedService = val;
                                 _calculateEstimation();
                               }
                             },
                           ),
+                          if (serviceForEstimation(_selectedService)?.priceNote
+                              case final note?) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              note,
+                              style: context.text.small
+                                  .copyWith(color: AppColors.textMuted),
+                            ),
+                          ],
                           const SizedBox(height: 16),
 
                           // Vehicle Type & Year Row
@@ -280,6 +291,7 @@ class _EstimasiBiayaScreenState extends State<EstimasiBiayaScreen> {
                                             color: AppColors.textMuted)),
                                     const SizedBox(height: 6),
                                     DropdownButtonFormField<String>(
+                                      isExpanded: true,
                                       initialValue: _selectedVehicleType,
                                       decoration: InputDecoration(
                                         filled: true,
@@ -318,6 +330,7 @@ class _EstimasiBiayaScreenState extends State<EstimasiBiayaScreen> {
                                             color: AppColors.textMuted)),
                                     const SizedBox(height: 6),
                                     DropdownButtonFormField<int>(
+                                      isExpanded: true,
                                       initialValue: _selectedYear,
                                       decoration: InputDecoration(
                                         filled: true,
@@ -350,7 +363,7 @@ class _EstimasiBiayaScreenState extends State<EstimasiBiayaScreen> {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            'Tipe kendaraan memengaruhi bobot estimasi; biaya akhir dikonfirmasi bengkel.',
+                            'Tipe bodi memengaruhi harga suku cadang. Usia dan jarak tempuh memengaruhi batas atas rentang.',
                             style: context.text.small.copyWith(
                               color: AppColors.textMuted,
                             ),
@@ -361,9 +374,11 @@ class _EstimasiBiayaScreenState extends State<EstimasiBiayaScreen> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text('Jarak Tempuh (Kilometer)',
-                                  style: context.text.body
-                                      .copyWith(color: AppColors.textMuted)),
+                              Expanded(
+                                child: Text('Jarak Tempuh (Kilometer)',
+                                    style: context.text.body
+                                        .copyWith(color: AppColors.textMuted)),
+                              ),
                               Text('${_kilometer.toString()} KM',
                                   style: context.text.body.copyWith(
                                       fontWeight: FontWeight.bold,
@@ -563,32 +578,10 @@ class _EstimasiBiayaScreenState extends State<EstimasiBiayaScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text('Hasil Prediksi Estimasi',
-                                  style: context.text.bodyLarge.copyWith(
-                                      fontWeight: FontWeight.bold,
-                                      color: AppColors.textPrimary)),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 10, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: AppColors.softBg,
-                                  borderRadius: AppRadius.smAll,
-                                ),
-                                child: Text(
-                                  metrics.sampleCount == 0
-                                      ? 'Belum dievaluasi'
-                                      : '${metrics.sampleCount} data evaluasi',
-                                  style: context.text.small.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.textMuted,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
+                          Text('Hasil Estimasi',
+                              style: context.text.bodyLarge.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.textPrimary)),
                           const Divider(height: 24),
 
                           // Estimated Price Display
@@ -623,72 +616,31 @@ class _EstimasiBiayaScreenState extends State<EstimasiBiayaScreen> {
                             mainAxisAlignment: MainAxisAlignment.spaceAround,
                             children: [
                               _CostDetailTile(
-                                title: 'Biaya Jasa',
+                                title: 'Harga Layanan',
                                 value:
                                     _currencyFormat.format(_result!.laborCost),
                                 icon: Icons.engineering,
                               ),
                               _CostDetailTile(
-                                title: 'Sparepart',
+                                title: 'Suku Cadang',
                                 value: _currencyFormat
                                     .format(_result!.sparepartCost),
                                 icon: Icons.extension,
                               ),
                             ],
                           ),
-                          const SizedBox(height: 20),
-
-                          // Model Evaluation Metrics Card
-                          Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: AppColors.softBg,
-                              borderRadius: AppRadius.mdAll,
-                            ),
-                            child: Column(
-                              children: [
-                                Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceAround,
-                                  children: [
-                                    _MetricItem(
-                                      label: 'MAPE',
-                                      value: metrics.mape == null
-                                          ? '—'
-                                          : '${metrics.mape!.toStringAsFixed(2)}%',
-                                    ),
-                                    _MetricItem(
-                                      label: 'R-Squared',
-                                      value: metrics.rSquared
-                                              ?.toStringAsFixed(3) ??
-                                          '—',
-                                    ),
-                                    _MetricItem(
-                                      label: 'RMSE',
-                                      value: metrics.rmse == null
-                                          ? '—'
-                                          : _currencyFormat
-                                              .format(metrics.rmse),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  metrics.sampleCount == 0
-                                      ? 'Metrik belum tersedia; evaluasi memerlukan data biaya aktual.'
-                                      : 'Dihitung dari ${metrics.sampleCount} sampel evaluasi.',
-                                  textAlign: TextAlign.center,
-                                  style: context.text.small.copyWith(
-                                    color: AppColors.textMuted,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 16),
+
+                    // Booking menyimpan harga katalog, bukan total di atas.
+                    Text(
+                      _bookingNote(_result!),
+                      style: context.text.small
+                          .copyWith(color: AppColors.textMuted),
+                    ),
+                    const SizedBox(height: 16),
 
                     // Booking Action Button
                     SizedBox(
@@ -697,11 +649,11 @@ class _EstimasiBiayaScreenState extends State<EstimasiBiayaScreen> {
                       child: AppPressable(
                           child: ElevatedButton(
                         onPressed: () {
-                          // Bawa kategori yang dihitung ke pilihan layanan.
+                          // Bawa layanan yang dihitung ke pilihan layanan.
                           context.goNamed('bookingVehicle',
                               extra: BookingDraft(
                                   serviceName:
-                                      serviceForEstimation(_selectedCategory)
+                                      serviceForEstimation(_selectedService)
                                           ?.name));
                         },
                         style: ElevatedButton.styleFrom(
@@ -765,38 +717,11 @@ class _CostDetailTile extends StatelessWidget {
   }
 }
 
-class _MetricItem extends StatelessWidget {
-  final String label;
-  final String value;
-
-  const _MetricItem({
-    required this.label,
-    required this.value,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Text(label,
-            style: context.text.small.copyWith(color: AppColors.textMuted)),
-        Text(value,
-            style: context.text.small.copyWith(
-                fontWeight: FontWeight.bold, color: AppColors.primary)),
-      ],
-    );
-  }
-}
-
 /// Tahun kendaraan di kalkulator: 20 tahun terakhir, mengikuti tahun berjalan.
 List<int> estimationYears(DateTime now) =>
     List.generate(20, (index) => now.year - index);
 
-/// Layanan katalog pertama untuk kategori kalkulator, untuk dipilihkan
-/// otomatis saat lanjut booking.
-GarageService? serviceForEstimation(String category) {
-  for (final service in GarageServiceCatalog.services) {
-    if (service.estimationCategory == category) return service;
-  }
-  return null;
-}
+/// Layanan katalog yang dihitung kalkulator, untuk dipilihkan otomatis saat
+/// lanjut booking.
+GarageService? serviceForEstimation(String nameOrCategory) =>
+    GarageServiceCatalog.forEstimation(nameOrCategory);

@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
+import '../../core/theme/app_breakpoints.dart';
 import '../../core/theme/app_colors.dart';
+import 'widgets/admin_booking_actions.dart';
+import 'widgets/admin_booking_table.dart';
+import 'widgets/admin_status_chip.dart';
 import '../../models/booking_model.dart';
 import '../../models/garage_service.dart';
 import '../../services/booking_service.dart';
@@ -15,7 +19,6 @@ import '../../core/utils/friendly_error.dart';
 import '../../core/utils/input_rules.dart';
 import '../../widgets/app_refresh.dart';
 import '../../widgets/app_load_more.dart';
-import '../../widgets/app_confirm_sheet.dart';
 import '../../widgets/app_controller_scope.dart';
 
 class AdminBookingScreen extends StatefulWidget {
@@ -254,7 +257,8 @@ class _AdminBookingScreenState extends State<AdminBookingScreen>
                         initialValue: service,
                         isExpanded: true,
                         dropdownColor: AppColors.cardBg,
-                        style: const TextStyle(color: AppColors.textPrimary),
+                        style: context.text.body
+                            .copyWith(color: AppColors.textPrimary),
                         decoration: const InputDecoration(
                           labelText: 'Jenis Layanan',
                           labelStyle: TextStyle(color: AppColors.textMuted),
@@ -277,7 +281,8 @@ class _AdminBookingScreenState extends State<AdminBookingScreen>
                           key: ValueKey(service.name),
                           initialValue: option,
                           dropdownColor: AppColors.cardBg,
-                          style: const TextStyle(color: AppColors.textPrimary),
+                          style: context.text.body
+                              .copyWith(color: AppColors.textPrimary),
                           decoration: const InputDecoration(
                             labelText: 'Pilihan',
                             labelStyle: TextStyle(color: AppColors.textMuted),
@@ -322,7 +327,8 @@ class _AdminBookingScreenState extends State<AdminBookingScreen>
                       DropdownButtonFormField<String>(
                         initialValue: time,
                         dropdownColor: AppColors.cardBg,
-                        style: const TextStyle(color: AppColors.textPrimary),
+                        style: context.text.body
+                            .copyWith(color: AppColors.textPrimary),
                         decoration: const InputDecoration(
                           labelText: 'Jam Servis',
                           labelStyle: TextStyle(color: AppColors.textMuted),
@@ -508,7 +514,8 @@ class _AdminBookingScreenState extends State<AdminBookingScreen>
                   key: ValueKey('jam-$date-${usage.length}'),
                   initialValue: isFull(time) ? null : time,
                   dropdownColor: AppColors.cardBg,
-                  style: const TextStyle(color: AppColors.textPrimary),
+                  style:
+                      context.text.body.copyWith(color: AppColors.textPrimary),
                   decoration: const InputDecoration(
                     labelText: 'Jam Servis',
                     labelStyle: TextStyle(color: AppColors.textMuted),
@@ -574,37 +581,6 @@ class _AdminBookingScreenState extends State<AdminBookingScreen>
     );
   }
 
-  Future<void> _confirmAction(
-    BuildContext context, {
-    required String title,
-    required String message,
-    required Future<void> Function() onConfirm,
-  }) async {
-    final confirmed = await showAppConfirmSheet(
-      context,
-      title: title,
-      message: message,
-      confirmLabel: 'Ya, lanjutkan',
-    );
-    if (!confirmed) return;
-    // Firestore langsung memperbarui cache lokal, jadi kartu sudah pindah
-    // status sebelum server menjawab. Bila server menolak, Firestore
-    // mengembalikan datanya sendiri; di sini kita cukup memberi tahu.
-    AppHaptics.success();
-    try {
-      await onConfirm();
-    } catch (error) {
-      AppHaptics.failure();
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(friendlyError(error,
-            fallback:
-                'Perubahan belum tersimpan dan dikembalikan. Coba lagi.')),
-        backgroundColor: AppColors.danger,
-      ));
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -621,6 +597,8 @@ class _AdminBookingScreenState extends State<AdminBookingScreen>
           labelColor: AppColors.primary,
           unselectedLabelColor: AppColors.textMuted,
           indicatorWeight: 3,
+          // Bawaannya 16; di HP kecil "Menunggu" jadi terpotong.
+          labelPadding: const EdgeInsets.symmetric(horizontal: 4),
           tabs: const [
             Tab(text: 'Semua'),
             Tab(text: 'Menunggu'),
@@ -698,7 +676,6 @@ class _AdminBookingScreenState extends State<AdminBookingScreen>
                                         bookings: filtered,
                                         onLoadMore: loadMore,
                                         loadingMore: _loadingMore,
-                                        confirmAction: _confirmAction,
                                         onReschedule: _showRescheduleDialog),
                                     _BookingList(
                                         bookings: filtered
@@ -706,7 +683,6 @@ class _AdminBookingScreenState extends State<AdminBookingScreen>
                                                 b.status ==
                                                 BookingStatus.waiting)
                                             .toList(),
-                                        confirmAction: _confirmAction,
                                         onReschedule: _showRescheduleDialog),
                                     _BookingList(
                                         bookings: filtered
@@ -714,7 +690,6 @@ class _AdminBookingScreenState extends State<AdminBookingScreen>
                                                 .processing
                                                 .contains(b.status))
                                             .toList(),
-                                        confirmAction: _confirmAction,
                                         onReschedule: _showRescheduleDialog),
                                     _BookingList(
                                         bookings: filtered
@@ -723,7 +698,6 @@ class _AdminBookingScreenState extends State<AdminBookingScreen>
                                             .toList(),
                                         onLoadMore: loadMore,
                                         loadingMore: _loadingMore,
-                                        confirmAction: _confirmAction,
                                         onReschedule: _showRescheduleDialog),
                                   ],
                                 );
@@ -751,14 +725,9 @@ class _AdminBookingScreenState extends State<AdminBookingScreen>
 class _BookingList extends StatelessWidget {
   final List<BookingModel> bookings;
   final void Function(BuildContext, BookingModel) onReschedule;
-  final Function(BuildContext,
-      {required String title,
-      required String message,
-      required Future<void> Function() onConfirm}) confirmAction;
 
   const _BookingList(
       {required this.bookings,
-      required this.confirmAction,
       required this.onReschedule,
       this.onLoadMore,
       this.loadingMore = false});
@@ -768,6 +737,69 @@ class _BookingList extends StatelessWidget {
   /// Null bila semua data sudah dimuat.
   final VoidCallback? onLoadMore;
 
+  /// Aksi yang sama dengan kartu, sebagai tombol ikon di baris tabel.
+  List<Widget> _rowActions(BuildContext context, BookingModel booking) {
+    final isWaiting = booking.status == BookingStatus.waiting;
+    return [
+      if (isWaiting) ...[
+        IconButton(
+          icon: const Icon(Icons.check_rounded, color: AppColors.successStrong),
+          tooltip: 'Terima',
+          onPressed: () => acceptBooking(context, booking),
+        ),
+        IconButton(
+          icon: const Icon(Icons.close_rounded, color: AppColors.primary),
+          tooltip: 'Tolak',
+          onPressed: () => rejectBooking(context, booking),
+        ),
+        IconButton(
+          icon: const Icon(Icons.edit_calendar_outlined,
+              color: AppColors.primary),
+          tooltip: 'Ubah Jadwal',
+          onPressed: () => onReschedule(context, booking),
+        ),
+      ] else if (!BookingStatus.history.contains(booking.status))
+        IconButton(
+          icon: const Icon(Icons.delete_outline_rounded,
+              color: AppColors.primary),
+          tooltip: 'Batalkan Booking',
+          onPressed: () => cancelActiveBooking(context, booking),
+        ),
+    ];
+  }
+
+  Widget _buildTable(BuildContext context) {
+    final loadMore = onLoadMore;
+    return ListView.builder(
+      // Ruang di bawah supaya tombol Tambah Booking tidak menutupi aksi.
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 88),
+      itemCount: bookings.length + 1 + (loadMore == null ? 0 : 1),
+      itemBuilder: (context, index) {
+        if (index == 0) {
+          return const Material(
+            color: AppColors.cardBg,
+            child: AdminBookingTableHeader(),
+          );
+        }
+        if (index > bookings.length) {
+          return Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child:
+                AppLoadMoreButton(onPressed: loadMore!, loading: loadingMore),
+          );
+        }
+        final booking = bookings[index - 1];
+        return Material(
+          color: AppColors.cardBg,
+          child: AdminBookingTableRow(
+            booking: booking,
+            actions: _rowActions(context, booking),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final loadMore = onLoadMore;
@@ -776,8 +808,19 @@ class _BookingList extends StatelessWidget {
           icon: Icons.event_busy_outlined, title: 'Tidak ada data booking');
     }
 
+    return LayoutBuilder(
+      builder: (context, constraints) =>
+          constraints.maxWidth >= AppBreakpoints.adminTable
+              ? _buildTable(context)
+              : _buildCards(context),
+    );
+  }
+
+  Widget _buildCards(BuildContext context) {
+    final loadMore = onLoadMore;
     return ListView.separated(
-      padding: const EdgeInsets.all(16),
+      // Ruang di bawah supaya tombol Tambah Booking tidak menutupi aksi.
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
       itemCount: bookings.length + (loadMore == null ? 0 : 1),
       separatorBuilder: (_, __) => const SizedBox(height: 12),
       itemBuilder: (context, index) => index == bookings.length
@@ -810,30 +853,7 @@ class _BookingList extends StatelessWidget {
                               ),
                             ),
                           ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: (booking.status == BookingStatus.completed
-                                      ? AppColors.success
-                                      : booking.status ==
-                                              BookingStatus.cancelled
-                                          ? AppColors.danger
-                                          : AppColors.primary)
-                                  .withValues(alpha: 0.15),
-                              borderRadius: AppRadius.smAll,
-                            ),
-                            child: Text(booking.status,
-                                style: context.text.small.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                    color: booking.status ==
-                                            BookingStatus.completed
-                                        ? AppColors.success
-                                        : booking.status ==
-                                                BookingStatus.cancelled
-                                            ? AppColors.primary
-                                            : AppColors.primary)),
-                          ),
+                          AdminStatusChip(booking.status),
                         ],
                       ),
                       const SizedBox(height: 10),
@@ -863,15 +883,7 @@ class _BookingList extends StatelessWidget {
                             Expanded(
                                 child: AppPressable(
                                     child: ElevatedButton(
-                              onPressed: () => confirmAction(
-                                context,
-                                title: 'Terima Booking?',
-                                message:
-                                    'Booking ${booking.vehiclePlat} (${booking.vehicleName}) akan diproses ke tahap Pengecekan.',
-                                onConfirm: () => BookingService.instance
-                                    .updateBookingStatus(booking.id,
-                                        BookingStatus.inspection, 2),
-                              ),
+                              onPressed: () => acceptBooking(context, booking),
                               style: ElevatedButton.styleFrom(
                                   backgroundColor: AppColors.success),
                               child: const Text('Terima'),
@@ -880,16 +892,7 @@ class _BookingList extends StatelessWidget {
                             Expanded(
                                 child: AppPressable(
                                     child: ElevatedButton(
-                              onPressed: () => confirmAction(
-                                context,
-                                title: 'Tolak Booking?',
-                                message:
-                                    'Booking ${booking.vehiclePlat} (${booking.vehicleName}) akan dibatalkan.',
-                                // FIX: step must be 0 for Dibatalkan (Firestore rules enforce this)
-                                onConfirm: () => BookingService.instance
-                                    .updateBookingStatus(
-                                        booking.id, BookingStatus.cancelled, 0),
-                              ),
+                              onPressed: () => rejectBooking(context, booking),
                               style: ElevatedButton.styleFrom(
                                   backgroundColor: AppColors.primary),
                               child: const Text('Tolak'),
@@ -908,14 +911,8 @@ class _BookingList extends StatelessWidget {
                               icon: const Icon(Icons.delete_outline_rounded,
                                   color: AppColors.primary),
                               tooltip: 'Batalkan Booking',
-                              onPressed: () => confirmAction(
-                                context,
-                                title: 'Batalkan Booking?',
-                                message:
-                                    'Apakah Anda yakin ingin membatalkan booking ${booking.vehiclePlat} (${booking.vehicleName})?',
-                                onConfirm: () => BookingService.instance
-                                    .cancelBooking(booking.id),
-                              ),
+                              onPressed: () =>
+                                  cancelActiveBooking(context, booking),
                             ),
                         ],
                       ),

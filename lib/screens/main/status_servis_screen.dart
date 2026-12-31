@@ -271,8 +271,10 @@ class StatusServisScreen extends StatelessWidget {
                                         _CancelBookingButton(
                                           booking: booking,
                                           cancel: cancelBooking ??
-                                              BookingService
-                                                  .instance.cancelBooking,
+                                              (id) => BookingService.instance
+                                                  .cancelBooking(id,
+                                                      from: BookingStatus
+                                                          .waiting),
                                         ),
                                     ],
                                   ),
@@ -322,8 +324,10 @@ class _CancelBookingButtonState extends State<_CancelBookingButton> {
           .showSnackBar(const SnackBar(content: Text('Booking dibatalkan.')));
     } catch (error) {
       messenger.showSnackBar(SnackBar(
-          content: Text(friendlyError(error,
-              fallback: 'Booking belum bisa dibatalkan. Coba lagi.'))));
+          content: Text(error is BookingRejectedException
+              ? error.message
+              : friendlyError(error,
+                  fallback: 'Booking belum bisa dibatalkan. Coba lagi.'))));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

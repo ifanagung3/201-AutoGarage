@@ -27,49 +27,29 @@ class _BookingKonfirmasiScreenState extends State<BookingKonfirmasiScreen> {
   final _notesController = TextEditingController();
 
   bool _isLoading = false;
-  bool _isPredicting = true;
-  bool _hasAiEstimate = false;
 
-  String _recommendation = '';
+  /// Prediksi Random Forest; null bila layanan atau kendaraan belum dipilih.
+  Future<double?>? _prediction;
 
-  GarageService? get _service =>
-      GarageServiceCatalog.findByName(widget.draft.serviceName);
+  /// Angka yang sudah tampil; ikut disimpan bersama booking.
+  double? _predictedCost;
 
   @override
   void initState() {
     super.initState();
-    _fetchMlPrediction();
-  }
-
-  Future<void> _fetchMlPrediction() async {
-    final service = _service;
     final vehicle = widget.draft.vehicle;
-    if (service?.estimationCategory == null || vehicle == null) {
-      setState(() {
-        _isPredicting = false;
-        _hasAiEstimate = false;
-      });
-      return;
-    }
-
-    setState(() => _isPredicting = true);
-    final result = await RandomForestService.instance.predictViaApi(
+    if (_service == null || vehicle == null) return;
+    _prediction = RandomForestService.instance.predictViaApi(
       carBrand: vehicle.brand,
       carModel: vehicle.model,
       carYear: vehicle.year,
-      serviceType: service!.estimationCategory!,
+      serviceName: _service!.name,
       mileage: vehicle.kilometer,
-      componentCount: 5,
-    );
-
-    if (mounted) {
-      setState(() {
-        _recommendation = result.recommendation;
-        _isPredicting = false;
-        _hasAiEstimate = true;
-      });
-    }
+    )..then((cost) => _predictedCost = cost);
   }
+
+  GarageService? get _service =>
+      GarageServiceCatalog.findByName(widget.draft.serviceName);
 
   void _handleBack() {
     if (context.canPop()) {
@@ -103,6 +83,7 @@ class _BookingKonfirmasiScreenState extends State<BookingKonfirmasiScreen> {
         bookingDate: widget.draft.bookingDate!,
         bookingTime: '${widget.draft.bookingTime} WIB',
         estimatedCost: service.basePrice.toDouble(),
+        predictedCost: _predictedCost,
         notes: _notesController.text.trim(),
       );
 
@@ -176,7 +157,7 @@ class _BookingKonfirmasiScreenState extends State<BookingKonfirmasiScreen> {
                   child: ListView(
                     padding: const EdgeInsets.all(20),
                     children: [
-                      // Catalog price and optional AI recommendation.
+                      // Catalog price.
                       Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
@@ -198,7 +179,7 @@ class _BookingKonfirmasiScreenState extends State<BookingKonfirmasiScreen> {
                                         .withValues(alpha: 0.1),
                                     shape: BoxShape.circle,
                                   ),
-                                  child: const Icon(Icons.auto_awesome,
+                                  child: const Icon(Icons.receipt_long_outlined,
                                       color: AppColors.primary, size: 22),
                                 ),
                                 const SizedBox(width: 10),
@@ -229,29 +210,12 @@ class _BookingKonfirmasiScreenState extends State<BookingKonfirmasiScreen> {
                                 ),
                               ),
                             ],
-                            if (_isPredicting ||
-                                _hasAiEstimate ||
-                                widget.draft.serviceOption != null)
+                            if (_prediction != null) ...[
                               const Divider(height: 20),
-                            if (_isPredicting)
-                              const Padding(
-                                padding: EdgeInsets.symmetric(vertical: 12),
-                                child: Center(
-                                  child: SizedBox(
-                                    width: 24,
-                                    height: 24,
-                                    child: CircularProgressIndicator(
-                                        color: AppColors.primary,
-                                        strokeWidth: 2),
-                                  ),
-                                ),
-                              )
-                            else if (_hasAiEstimate) ...[
-                              _DetailRow(
-                                label: 'Rekomendasi AI',
-                                value: _recommendation,
-                              ),
-                            ] else if (widget.draft.serviceOption != null) ...[
+                              _PredictionRow(prediction: _prediction!),
+                            ],
+                            if (widget.draft.serviceOption != null) ...[
+                              const Divider(height: 20),
                               Text(
                                 'Harga final ${widget.draft.serviceOption} dikonfirmasi setelah pemeriksaan kendaraan.',
                                 style: context.text.small.copyWith(
@@ -423,6 +387,50 @@ class _BookingKonfirmasiScreenState extends State<BookingKonfirmasiScreen> {
   void dispose() {
     _notesController.dispose();
     super.dispose();
+  }
+}
+
+/// Prediksi biaya akhir dari model Random Forest, di samping harga katalog.
+class _PredictionRow extends StatelessWidget {
+  const _PredictionRow({required this.prediction});
+
+  final Future<double?> prediction;
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<double?>(
+      future: prediction,
+      builder: (context, snapshot) {
+        final cost = snapshot.data;
+        final isWaiting = snapshot.connectionState != ConnectionState.done;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _DetailRow(
+              label: 'Estimasi total',
+              value: isWaiting
+                  ? 'Menghitung...'
+                  : cost == null
+                      ? 'Belum tersedia'
+                      : NumberFormat.currency(
+                              locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0)
+                          .format(cost),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              !isWaiting && cost == null
+                  ? 'Booking tetap bisa dikonfirmasi dengan harga katalog.'
+                  : 'Prediksi Random Forest untuk jasa dan suku cadang, '
+                      'dilatih dari data bengkel lain. Biaya akhir ditentukan '
+                      'setelah pemeriksaan.',
+              style: context.text.small.copyWith(
+                color: AppColors.textMuted,
+              ),
+            ),
+          ],
+        );
+      },
+    );
   }
 }
 

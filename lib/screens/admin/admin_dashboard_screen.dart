@@ -1,9 +1,12 @@
 import 'dart:math' as math;
+import 'admin_dashboard_wide.dart';
 import 'widgets/admin_data_error.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import '../../core/theme/app_breakpoints.dart';
 import '../../core/theme/app_colors.dart';
+import '../../models/booking_model.dart';
 import '../../services/auth_service.dart';
 import '../../services/booking_service.dart';
 import '../../core/theme/app_radius.dart';
@@ -11,29 +14,62 @@ import '../../core/theme/app_typography.dart';
 import '../../widgets/app_states.dart';
 import '../../widgets/app_refresh.dart';
 
-class AdminDashboardScreen extends StatelessWidget {
-  const AdminDashboardScreen({super.key, this.statsStream});
+class AdminDashboardScreen extends StatefulWidget {
+  const AdminDashboardScreen(
+      {super.key, this.statsStream, this.activeBookings});
 
   /// Untuk tes; null berarti data langsung dari Firestore.
   final Stream<DashboardStats>? statsStream;
+
+  /// Untuk tes; hanya dipakai tampilan lebar.
+  final Stream<List<BookingModel>>? activeBookings;
+
+  @override
+  State<AdminDashboardScreen> createState() => _AdminDashboardScreenState();
+}
+
+class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
+  // Disimpan di State supaya mengubah ukuran jendela tidak menghitung ulang
+  // ringkasan di server.
+  late Stream<DashboardStats> _stats = _statsStream();
+
+  Stream<DashboardStats> _statsStream() =>
+      widget.statsStream ?? BookingService.instance.streamDashboardStats();
 
   @override
   Widget build(BuildContext context) {
     final currencyFormat =
         NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
 
+    final isWide = AppBreakpoints.isAdminWide(context);
+
     return Scaffold(
       backgroundColor: AppColors.softBg,
+      appBar: isWide
+          ? AppBar(
+              backgroundColor: AppColors.cardBg,
+              elevation: 0,
+              title: Text('Dashboard',
+                  style: context.text.title.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textPrimary)),
+            )
+          : null,
       body: SafeArea(
         child: AppRefresh(
+            onResubscribe: () => setState(() => _stats = _statsStream()),
             builder: (_) => StreamBuilder<DashboardStats>(
-                  stream: statsStream ??
-                      BookingService.instance.streamDashboardStats(),
+                  stream: _stats,
                   builder: (context, snapshot) {
                     if (snapshot.hasError) return const AdminDataError();
 
                     final stats = snapshot.data;
                     if (stats == null) return const AppLoadingView();
+
+                    if (isWide) {
+                      return AdminDashboardWide(
+                          stats: stats, activeBookings: widget.activeBookings);
+                    }
 
                     final totalCount = stats.total;
                     final pendingCount = stats.pending;

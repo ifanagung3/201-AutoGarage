@@ -3,20 +3,9 @@ import 'dart:developer' as developer;
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import '../models/garage_service.dart';
 import '../models/service_estimation_model.dart';
 import 'cache_service.dart';
-
-class MlApiPredictionResult {
-  final double estimatedCost;
-  final String recommendation;
-  final bool isFromRemoteApi;
-
-  MlApiPredictionResult({
-    required this.estimatedCost,
-    required this.recommendation,
-    required this.isFromRemoteApi,
-  });
-}
 
 class ModelEvaluationSample {
   final ServiceEstimationInput input;
@@ -42,50 +31,26 @@ class ModelEvaluationMetrics {
   });
 }
 
-class _DecisionTreeLeaf {
-  final double value;
-  _DecisionTreeLeaf(this.value);
-}
-
-class _DecisionTreeNode {
-  final int featureIndex;
-  final double threshold;
-  final dynamic left;
-  final dynamic right;
-
-  _DecisionTreeNode({
-    required this.featureIndex,
-    required this.threshold,
-    required this.left,
-    required this.right,
-  });
-
-  double predict(List<double> features) {
-    if (features[featureIndex] <= threshold) {
-      if (left is _DecisionTreeLeaf) return (left as _DecisionTreeLeaf).value;
-      return (left as _DecisionTreeNode).predict(features);
-    } else {
-      if (right is _DecisionTreeLeaf) return (right as _DecisionTreeLeaf).value;
-      return (right as _DecisionTreeNode).predict(features);
-    }
-  }
-}
-
-/// Random Forest Regressor Service with Python REST API & On-Device Fallback
+/// Estimasi biaya servis.
+///
+/// [predictCost] menghitung dari harga katalog, tanpa model terlatih.
+/// [predictViaApi] meminta prediksi model Random Forest di python_backend.
 class RandomForestService {
   static final RandomForestService instance = RandomForestService._internal();
-  RandomForestService._internal() {
-    _initEnsembleTrees();
-  }
+  RandomForestService._internal();
 
-  // Override for a physical device with --dart-define=ML_API_URL=<server URL>.
-  String apiUrl = const String.fromEnvironment(
-    'ML_API_URL',
-    defaultValue: kDebugMode ? 'http://10.0.2.2:5000/predict' : '',
-  );
+  /// Diatur dengan `--dart-define=ML_API_URL=...`. Build debug memakai server
+  /// di komputer yang sama; 10.0.2.2 adalah komputer itu dari emulator Android.
+  String apiUrl = const String.fromEnvironment('ML_API_URL').isNotEmpty
+      ? const String.fromEnvironment('ML_API_URL')
+      : !kDebugMode
+          ? ''
+          : defaultTargetPlatform == TargetPlatform.android
+              ? 'http://10.0.2.2:5001/predict'
+              : 'http://127.0.0.1:5001/predict';
 
-  final List<_DecisionTreeNode> _trees = [];
-  final int numTrees = 15;
+  static const _apiTimeout = Duration(seconds: 3);
+
   ModelEvaluationMetrics _modelMetrics = const ModelEvaluationMetrics(
     sampleCount: 0,
     mape: null,
@@ -93,132 +58,77 @@ class RandomForestService {
     rmse: null,
   );
 
-  /// Predict via Python REST API Backend (scikit-learn Random Forest)
-  Future<MlApiPredictionResult> predictViaApi({
+  /// Prediksi biaya akhir (jasa dan suku cadang) dari model Random Forest.
+  ///
+  /// Null bila server tidak bisa dihubungi atau model belum punya data untuk
+  /// [serviceName]; tidak pernah diganti hitungan lain.
+  Future<double?> predictViaApi({
     required String carBrand,
     required String carModel,
     required int carYear,
-    required String serviceType,
+    required String serviceName,
     required int mileage,
-    required int componentCount,
   }) async {
-    final payload = {
-      "car_brand": carBrand,
-      "car_model": carModel,
-      "car_year": carYear,
-      "service_type": serviceType,
-      "mileage": mileage,
-      "component_count": componentCount,
-    };
-
-    // Check cache first
-    final cacheKey = CacheService.generateKey('ml_prediction', payload);
-    final cachedResult =
-        CacheService.instance.get<MlApiPredictionResult>(cacheKey);
-
-    if (cachedResult != null) {
-      developer.log('Using cached prediction', name: 'RandomForestService');
-      return cachedResult;
-    }
-
     final apiUri = Uri.tryParse(apiUrl);
     if (apiUri == null || !_isAllowedApiUri(apiUri)) {
       developer.log(
         'ML API URL must use HTTPS; HTTP is limited to local debug URLs',
         name: 'RandomForestService',
       );
-      final result = _predictLocally(
-        carYear: carYear,
-        serviceType: serviceType,
-        mileage: mileage,
-        componentCount: componentCount,
-      );
-      CacheService.instance
-          .set(cacheKey, result, ttl: const Duration(minutes: 2));
-      return result;
+      return null;
     }
 
-    // Retry mechanism with fast timeout for quick responsiveness
-    const maxRetries = 1;
-    const baseTimeout = Duration(milliseconds: 1500);
+    final payload = {
+      'car_brand': carBrand,
+      'car_model': carModel,
+      'car_year': carYear,
+      'service_type': serviceName,
+      'mileage': mileage,
+    };
+    final cacheKey = CacheService.generateKey('ml_prediction', payload);
+    final cached = CacheService.instance.get<double>(cacheKey);
+    if (cached != null) return cached;
 
-    for (int attempt = 0; attempt <= maxRetries; attempt++) {
-      final client = http.Client();
-      try {
-        developer.log(
-          'ML API Call attempt ${attempt + 1}/${maxRetries + 1}',
-          name: 'RandomForestService',
-        );
-
-        final request = http.Request('POST', apiUri)
-          ..followRedirects = false
-          ..headers['Content-Type'] = 'application/json'
-          ..body = jsonEncode(payload);
-        final response = await client
-            .send(request)
-            .then(http.Response.fromStream)
-            .timeout(baseTimeout * (attempt + 1));
-
-        if (response.statusCode == 200) {
-          final data = jsonDecode(response.body);
-          developer.log(
-            'ML API Success: cost=${data["estimated_cost"]}',
-            name: 'RandomForestService',
-          );
-
-          final result = MlApiPredictionResult(
-            estimatedCost: (data['estimated_cost'] as num).toDouble(),
-            recommendation:
-                data['recommendation'] ?? "Pemeriksaan berkala rutin",
-            isFromRemoteApi: true,
-          );
-
-          CacheService.instance
-              .set(cacheKey, result, ttl: const Duration(minutes: 10));
-          return result;
-        } else {
-          developer.log(
-            'ML API Error: status=${response.statusCode}',
-            name: 'RandomForestService',
-          );
-        }
-      } catch (e) {
-        developer.log(
-          'ML API attempt ${attempt + 1} failed: $e',
-          name: 'RandomForestService',
-        );
-        if (attempt < maxRetries) {
-          await Future.delayed(Duration(milliseconds: 500 * (attempt + 1)));
-        }
-      } finally {
-        client.close();
+    final client = http.Client();
+    try {
+      final request = http.Request('POST', apiUri)
+        ..followRedirects = false
+        ..headers['Content-Type'] = 'application/json'
+        ..body = jsonEncode(payload);
+      final response = await client
+          .send(request)
+          .then(http.Response.fromStream)
+          .timeout(_apiTimeout);
+      if (response.statusCode != 200) {
+        developer.log('ML API status=${response.statusCode}',
+            name: 'RandomForestService');
+        return null;
       }
+      final cost =
+          (jsonDecode(response.body)['estimated_cost'] as num).toDouble();
+      if (!cost.isFinite || cost <= 0) return null;
+      CacheService.instance
+          .set(cacheKey, cost, ttl: const Duration(minutes: 10));
+      return cost;
+    } catch (error) {
+      developer.log('ML API failed: ${error.runtimeType}',
+          name: 'RandomForestService');
+      return null;
+    } finally {
+      client.close();
     }
-
-    // Fallback to local engine after all retries failed
-    developer.log(
-      'ML API unavailable, using local fallback',
-      name: 'RandomForestService',
-    );
-
-    final fallbackResult = _predictLocally(
-      carYear: carYear,
-      serviceType: serviceType,
-      mileage: mileage,
-      componentCount: componentCount,
-    );
-    CacheService.instance
-        .set(cacheKey, fallbackResult, ttl: const Duration(minutes: 2));
-    return fallbackResult;
   }
 
   bool _isAllowedApiUri(Uri uri) {
     if (uri.host.isEmpty || uri.userInfo.isNotEmpty) return false;
     if (uri.scheme == 'https') return true;
-    if (!kDebugMode || uri.scheme != 'http') return false;
+    if (kReleaseMode || uri.scheme != 'http') return false;
 
     final host = uri.host.toLowerCase();
-    if (host == 'localhost' || host == '::1' || host == '10.0.2.2') {
+    if (host == 'localhost' ||
+        host == '::1' ||
+        host == '10.0.2.2' ||
+        host.endsWith('.local')) {
       return true;
     }
 
@@ -231,419 +141,64 @@ class RandomForestService {
     return first == 10 ||
         first == 127 ||
         (first == 192 && second == 168) ||
+        (first == 169 && second == 254) ||
         (first == 172 && second >= 16 && second <= 31);
   }
 
-  MlApiPredictionResult _predictLocally({
-    required int carYear,
-    required String serviceType,
-    required int mileage,
-    required int componentCount,
-  }) {
-    final input = ServiceEstimationInput(
-      category: serviceType,
-      vehicleType: 'MPV',
-      year: carYear,
-      kilometer: mileage,
-      replaceEngineOil: componentCount >= 1,
-      replaceFilter: componentCount >= 2,
-      replaceBrakePad: componentCount >= 3,
-      replaceSparkPlugs: componentCount >= 4,
-    );
-    final result = predictCost(input);
+  // Asumsi harga suku cadang untuk MPV; belum dicocokkan dengan nota bengkel.
+  static const _engineOilPrice = 180000;
+  static const _filterPrice = 65000;
+  static const _brakePadPrice = 220000;
+  static const _sparkPlugsPrice = 120000;
 
-    return MlApiPredictionResult(
-      estimatedCost: result.estimatedCost,
-      recommendation:
-          'Disarankan melakukan pemeriksaan filter udara & pembersihan komponen berkala',
-      isFromRemoteApi: false,
-    );
-  }
-
-  // ---------------------------------------------------------------------------
-  // Local Random Forest fallback — 15 decision trees
-  // Features: [categoryIndex, vehicleTypeIndex, ageYears, kilometer,
-  //            replaceEngineOil, replaceFilter, replaceBrakePad, replaceSparkPlugs]
-  // ---------------------------------------------------------------------------
-  void _initEnsembleTrees() {
-    _trees.clear();
-
-    // Tree 1 — category split
-    _trees.add(_DecisionTreeNode(
-      featureIndex: 0,
-      threshold: 1.5,
-      left: _DecisionTreeNode(
-        featureIndex: 1,
-        threshold: 2.0,
-        left: _DecisionTreeLeaf(150000),
-        right: _DecisionTreeLeaf(220000),
-      ),
-      right: _DecisionTreeNode(
-        featureIndex: 0,
-        threshold: 3.5,
-        left: _DecisionTreeLeaf(350000),
-        right: _DecisionTreeLeaf(550000),
-      ),
-    ));
-
-    // Tree 2 — mileage split
-    _trees.add(_DecisionTreeNode(
-      featureIndex: 3,
-      threshold: 50000,
-      left: _DecisionTreeNode(
-        featureIndex: 2,
-        threshold: 5,
-        left: _DecisionTreeLeaf(140000),
-        right: _DecisionTreeLeaf(190000),
-      ),
-      right: _DecisionTreeNode(
-        featureIndex: 2,
-        threshold: 8,
-        left: _DecisionTreeLeaf(280000),
-        right: _DecisionTreeLeaf(420000),
-      ),
-    ));
-
-    // Tree 3 — category + age
-    _trees.add(_DecisionTreeNode(
-      featureIndex: 0,
-      threshold: 2.5,
-      left: _DecisionTreeNode(
-        featureIndex: 2,
-        threshold: 4,
-        left: _DecisionTreeLeaf(160000),
-        right: _DecisionTreeLeaf(240000),
-      ),
-      right: _DecisionTreeNode(
-        featureIndex: 3,
-        threshold: 80000,
-        left: _DecisionTreeLeaf(400000),
-        right: _DecisionTreeLeaf(620000),
-      ),
-    ));
-
-    // Tree 4 — sparepart flags
-    _trees.add(_DecisionTreeNode(
-      featureIndex: 4,
-      threshold: 0.5,
-      left: _DecisionTreeNode(
-        featureIndex: 0,
-        threshold: 1.5,
-        left: _DecisionTreeLeaf(130000),
-        right: _DecisionTreeLeaf(300000),
-      ),
-      right: _DecisionTreeNode(
-        featureIndex: 5,
-        threshold: 0.5,
-        left: _DecisionTreeLeaf(310000),
-        right: _DecisionTreeLeaf(480000),
-      ),
-    ));
-
-    // Tree 5 — brake pad flag
-    _trees.add(_DecisionTreeNode(
-      featureIndex: 6,
-      threshold: 0.5,
-      left: _DecisionTreeNode(
-        featureIndex: 0,
-        threshold: 3.5,
-        left: _DecisionTreeLeaf(200000),
-        right: _DecisionTreeLeaf(500000),
-      ),
-      right: _DecisionTreeNode(
-        featureIndex: 3,
-        threshold: 60000,
-        left: _DecisionTreeLeaf(370000),
-        right: _DecisionTreeLeaf(550000),
-      ),
-    ));
-
-    // Tree 6 — age-heavy
-    _trees.add(_DecisionTreeNode(
-      featureIndex: 2,
-      threshold: 7,
-      left: _DecisionTreeNode(
-        featureIndex: 0,
-        threshold: 1.5,
-        left: _DecisionTreeLeaf(145000),
-        right: _DecisionTreeLeaf(270000),
-      ),
-      right: _DecisionTreeNode(
-        featureIndex: 0,
-        threshold: 4.5,
-        left: _DecisionTreeLeaf(360000),
-        right: _DecisionTreeLeaf(700000),
-      ),
-    ));
-
-    // Tree 7 — km-heavy
-    _trees.add(_DecisionTreeNode(
-      featureIndex: 3,
-      threshold: 30000,
-      left: _DecisionTreeLeaf(155000),
-      right: _DecisionTreeNode(
-        featureIndex: 3,
-        threshold: 100000,
-        left: _DecisionTreeLeaf(290000),
-        right: _DecisionTreeLeaf(530000),
-      ),
-    ));
-
-    // Tree 8 — category + km
-    _trees.add(_DecisionTreeNode(
-      featureIndex: 0,
-      threshold: 0.5,
-      left: _DecisionTreeNode(
-        featureIndex: 3,
-        threshold: 40000,
-        left: _DecisionTreeLeaf(135000),
-        right: _DecisionTreeLeaf(175000),
-      ),
-      right: _DecisionTreeNode(
-        featureIndex: 0,
-        threshold: 4.5,
-        left: _DecisionTreeLeaf(320000),
-        right: _DecisionTreeLeaf(650000),
-      ),
-    ));
-
-    // Tree 9 — mixed flags
-    _trees.add(_DecisionTreeNode(
-      featureIndex: 7,
-      threshold: 0.5,
-      left: _DecisionTreeNode(
-        featureIndex: 4,
-        threshold: 0.5,
-        left: _DecisionTreeLeaf(170000),
-        right: _DecisionTreeLeaf(340000),
-      ),
-      right: _DecisionTreeNode(
-        featureIndex: 6,
-        threshold: 0.5,
-        left: _DecisionTreeLeaf(380000),
-        right: _DecisionTreeLeaf(520000),
-      ),
-    ));
-
-    // Tree 10 — category + flags
-    _trees.add(_DecisionTreeNode(
-      featureIndex: 0,
-      threshold: 3.5,
-      left: _DecisionTreeNode(
-        featureIndex: 4,
-        threshold: 0.5,
-        left: _DecisionTreeLeaf(160000),
-        right: _DecisionTreeLeaf(310000),
-      ),
-      right: _DecisionTreeNode(
-        featureIndex: 5,
-        threshold: 0.5,
-        left: _DecisionTreeLeaf(490000),
-        right: _DecisionTreeLeaf(680000),
-      ),
-    ));
-
-    // Tree 11 — age + flags
-    _trees.add(_DecisionTreeNode(
-      featureIndex: 2,
-      threshold: 10,
-      left: _DecisionTreeNode(
-        featureIndex: 6,
-        threshold: 0.5,
-        left: _DecisionTreeLeaf(195000),
-        right: _DecisionTreeLeaf(395000),
-      ),
-      right: _DecisionTreeNode(
-        featureIndex: 0,
-        threshold: 2.5,
-        left: _DecisionTreeLeaf(310000),
-        right: _DecisionTreeLeaf(720000),
-      ),
-    ));
-
-    // Tree 12 — high-km heavy
-    _trees.add(_DecisionTreeNode(
-      featureIndex: 3,
-      threshold: 70000,
-      left: _DecisionTreeNode(
-        featureIndex: 2,
-        threshold: 6,
-        left: _DecisionTreeLeaf(165000),
-        right: _DecisionTreeLeaf(255000),
-      ),
-      right: _DecisionTreeNode(
-        featureIndex: 0,
-        threshold: 2.5,
-        left: _DecisionTreeLeaf(330000),
-        right: _DecisionTreeLeaf(610000),
-      ),
-    ));
-
-    // Tree 13 — simple category
-    _trees.add(_DecisionTreeNode(
-      featureIndex: 0,
-      threshold: 4.5,
-      left: _DecisionTreeNode(
-        featureIndex: 0,
-        threshold: 1.5,
-        left: _DecisionTreeLeaf(155000),
-        right: _DecisionTreeLeaf(295000),
-      ),
-      right: _DecisionTreeLeaf(780000),
-    ));
-
-    // Tree 14 — km + age
-    _trees.add(_DecisionTreeNode(
-      featureIndex: 3,
-      threshold: 55000,
-      left: _DecisionTreeNode(
-        featureIndex: 2,
-        threshold: 3,
-        left: _DecisionTreeLeaf(140000),
-        right: _DecisionTreeLeaf(210000),
-      ),
-      right: _DecisionTreeNode(
-        featureIndex: 2,
-        threshold: 9,
-        left: _DecisionTreeLeaf(350000),
-        right: _DecisionTreeLeaf(570000),
-      ),
-    ));
-
-    // Tree 15 — all-flags aggregate
-    _trees.add(_DecisionTreeNode(
-      featureIndex: 4,
-      threshold: 0.5,
-      left: _DecisionTreeNode(
-        featureIndex: 7,
-        threshold: 0.5,
-        left: _DecisionTreeLeaf(148000),
-        right: _DecisionTreeLeaf(268000),
-      ),
-      right: _DecisionTreeNode(
-        featureIndex: 6,
-        threshold: 0.5,
-        left: _DecisionTreeLeaf(320000),
-        right: _DecisionTreeLeaf(490000),
-      ),
-    ));
-
-    assert(
-      _trees.length == numTrees,
-      'Expected $numTrees trees, got ${_trees.length}',
-    );
-  }
-
-  List<double> _encodeFeatures(ServiceEstimationInput input) {
-    double categoryIndex = 0.0;
-    switch (input.category) {
-      case 'Servis Rutin':
-        categoryIndex = 0.0;
-        break;
-      case 'Tune Up':
-        categoryIndex = 1.0;
-        break;
-      case 'AC Service':
-        categoryIndex = 2.0;
-        break;
-      case 'Ganti Ban':
-        categoryIndex = 3.0;
-        break;
-      case 'Kaki-kaki':
-        categoryIndex = 4.0;
-        break;
-      case 'Overhaul Mesin':
-        categoryIndex = 5.0;
-        break;
-    }
-
-    final currentYear = DateTime.now().year;
-    final ageYears = (currentYear - input.year).clamp(0, 30).toDouble();
-    final vehicleTypeIndex = switch (input.vehicleType) {
-      'MPV' => 0.0,
-      'SUV' => 1.0,
-      'Sedan' => 2.0,
-      'Hatchback' => 3.0,
-      'City Car' => 4.0,
-      _ => 0.0,
-    };
-
-    return [
-      categoryIndex,
-      vehicleTypeIndex,
-      ageYears,
-      input.kilometer.toDouble(),
-      input.replaceEngineOil ? 1.0 : 0.0,
-      input.replaceFilter ? 1.0 : 0.0,
-      input.replaceBrakePad ? 1.0 : 0.0,
-      input.replaceSparkPlugs ? 1.0 : 0.0,
-    ];
-  }
-
+  /// Harga katalog ditambah suku cadang yang dipilih.
+  ///
+  /// Harga katalog sama untuk semua kendaraan, jadi tipe bodi hanya mengubah
+  /// harga suku cadang. Usia dan jarak tempuh hanya melebarkan batas atas,
+  /// karena kendaraan tua lebih sering butuh pekerjaan tambahan.
   ServiceEstimationResult predictCost(ServiceEstimationInput input) {
-    final features = _encodeFeatures(input);
-    final predictions = <double>[];
-    for (var tree in _trees) {
-      predictions.add(tree.predict(features));
+    final service = GarageServiceCatalog.forEstimation(input.category);
+    if (service == null) {
+      throw ArgumentError.value(
+          input.category, 'category', 'Tidak ada di katalog');
     }
 
-    double forestAverage = predictions.isEmpty
-        ? 250000
-        : predictions.reduce((a, b) => a + b) / predictions.length;
-
-    double laborCost = 80000;
-    double sparepartCost = 0;
-
-    switch (input.category) {
-      case 'Servis Rutin':
-        laborCost = 75000;
-        break;
-      case 'Tune Up':
-        laborCost = 150000;
-        break;
-      case 'AC Service':
-        laborCost = 120000;
-        break;
-      case 'Ganti Ban':
-        laborCost = 50000;
-        break;
-      case 'Kaki-kaki':
-        laborCost = 250000;
-        break;
-      case 'Overhaul Mesin':
-        laborCost = 800000;
-        break;
-    }
-
-    if (input.replaceEngineOil) sparepartCost += 180000;
-    if (input.replaceFilter) sparepartCost += 65000;
-    if (input.replaceBrakePad) sparepartCost += 220000;
-    if (input.replaceSparkPlugs) sparepartCost += 120000;
-
-    // Apply a transparent size-class estimate until the model has labeled
-    // training data for vehicle type.
-    final vehicleAdjustment = switch (input.vehicleType) {
-      'MPV' => 1.0,
+    final sizeFactor = switch (input.vehicleType) {
       'SUV' => 1.12,
       'Sedan' => 1.05,
       'Hatchback' => 0.95,
       'City Car' => 0.90,
       _ => 1.0,
     };
-    double rawEstimate =
-        forestAverage * vehicleAdjustment + laborCost + sparepartCost;
-    double finalEstimate = (rawEstimate / 5000).round() * 5000;
+    final parts = (input.replaceEngineOil ? _engineOilPrice : 0) +
+        (input.replaceFilter ? _filterPrice : 0) +
+        (input.replaceBrakePad ? _brakePadPrice : 0) +
+        (input.replaceSparkPlugs ? _sparkPlugsPrice : 0);
+    final sparepartCost = _roundPrice(parts * sizeFactor);
+    final serviceCost = service.basePrice.toDouble();
+    final total = serviceCost + sparepartCost;
+
+    final ageYears = DateTime.now().year - input.year;
+    final margin = 0.10 +
+        (ageYears > 10 ? 0.10 : 0) +
+        (input.kilometer > 100000 ? 0.10 : 0);
 
     return ServiceEstimationResult(
-      estimatedCost: finalEstimate,
-      minCost: (finalEstimate * 0.9 / 5000).round() * 5000,
-      maxCost: (finalEstimate * 1.1 / 5000).round() * 5000,
-      laborCost: laborCost,
+      estimatedCost: total,
+      minCost: total,
+      // Harga berentang (Tuning ECU) minimal sampai batas atas katalog.
+      maxCost: math.max(
+        _roundPrice(total * (1 + margin)),
+        (service.maxPrice ?? service.basePrice) + sparepartCost,
+      ),
+      laborCost: serviceCost,
       sparepartCost: sparepartCost,
       confidenceScore: null,
       featureImportance: const {},
     );
   }
+
+  static double _roundPrice(double value) => (value / 5000).round() * 5000.0;
 
   ModelEvaluationMetrics evaluateModel(
     List<ModelEvaluationSample> samples,

@@ -1,3 +1,4 @@
+import 'widgets/admin_card_grid.dart';
 import '../../core/config/firebase_backend.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
@@ -201,10 +202,10 @@ class _AdminPromoScreenState extends State<AdminPromoScreen> {
                             title: 'Belum ada promo',
                             message: 'Tambahkan promo baru dengan tombol +.');
                       }
-                      return ListView.separated(
-                        padding: const EdgeInsets.all(16),
+                      return AdminCardGrid(
+                        // Ruang di bawah supaya tombol + tidak menutupi aksi.
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
                         itemCount: promos.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 12),
                         itemBuilder: (context, index) => AppFadeIn(
                           index: index,
                           child: (() {
@@ -247,12 +248,14 @@ class _AdminPromoScreenState extends State<AdminPromoScreen> {
                                   IconButton(
                                     icon: const Icon(Icons.edit_outlined,
                                         color: AppColors.primary, size: 20),
+                                    tooltip: 'Edit promo',
                                     onPressed: () =>
                                         _showPromoDialog(promo: promo),
                                   ),
                                   IconButton(
                                     icon: const Icon(Icons.delete_outline,
                                         color: AppColors.primary, size: 20),
+                                    tooltip: 'Hapus promo',
                                     onPressed: () => _confirmDeletePromo(
                                         id, promo['title'] ?? 'Promo'),
                                   ),

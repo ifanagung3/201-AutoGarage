@@ -68,3 +68,9 @@ app.*.map.json
 /test/
 /integration_test/
 /firestore_test/
+
+# Random Forest: data latih (tanpa lisensi) dan model hasil latihan
+/python_backend/data/
+/python_backend/saved_models/
+/python_backend/.venv/
+__pycache__/

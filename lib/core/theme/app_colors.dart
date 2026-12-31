@@ -20,6 +20,9 @@ class AppColors {
   static const Color accentGreen = Color(0xFF10B981);
   static const Color success = accentGreen;
   static const Color successDark = Color(0xFF059669);
+
+  /// Hijau untuk tombol berteks putih dan ikon di latar putih (kontras 5,5:1).
+  static const Color successStrong = Color(0xFF047857);
   static const Color info = Color(0xFF2563EB);
   static const Color warning = Color(0xFFF59E0B);
   static const Color danger = Color(0xFFDC2626);
