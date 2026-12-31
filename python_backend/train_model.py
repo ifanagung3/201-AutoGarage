@@ -1,89 +1,127 @@
-import os
-import pandas as pd
-import numpy as np
-from sklearn.ensemble import RandomForestRegressor
-from sklearn.preprocessing import OneHotEncoder
-from sklearn.compose import ColumnTransformer
-from sklearn.pipeline import Pipeline
-from sklearn.metrics import mean_absolute_percentage_error, r2_score, mean_squared_error, mean_absolute_error
-from sklearn.model_selection import train_test_split
+"""Melatih dan menguji model Random Forest untuk estimasi biaya servis.
+
+    python train_model.py
+
+Data latih disusun dengan siapkan_data.py. Pengujian hanya memakai data mobil:
+80:20 per kendaraan, diulang 10 kali, dibandingkan dengan rata-rata biaya per
+kelompok layanan dan regresi linear.
+"""
+
+import sys
+from pathlib import Path
+
 import joblib
+import numpy as np
+import pandas as pd
+from sklearn.compose import ColumnTransformer
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import (mean_absolute_error,
+                             mean_absolute_percentage_error,
+                             mean_squared_error, r2_score)
+from sklearn.model_selection import GroupShuffleSplit
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
-CSV_PATH = 'dataset_bengkel.csv'
-SAVED_MODELS_DIR = 'saved_models'
+from fitur import ANGKA, KATEGORI, KOLOM, LAYANAN, SEMUA_KELOMPOK, baris
 
-def load_or_create_dataset():
-    if os.path.exists(CSV_PATH):
-        print(f"📊 Membaca data murni dari file: {CSV_PATH}")
-        df = pd.read_csv(CSV_PATH)
-    else:
-        print("⚠️ File dataset_bengkel.csv tidak ditemukan. Membuat file template baru...")
-        # Template sample
-        data = [
-            {'car_brand': 'Toyota', 'car_model': 'Avanza', 'car_year': 2018, 'service_type': 'Tune Up', 'mileage': 75000, 'component_count': 5, 'estimated_cost': 1150000},
-            {'car_brand': 'Toyota', 'car_model': 'Avanza', 'car_year': 2020, 'service_type': 'Servis Rutin', 'mileage': 35000, 'component_count': 2, 'estimated_cost': 250000},
-            {'car_brand': 'Honda', 'car_model': 'Jazz', 'car_year': 2019, 'service_type': 'Tune Up', 'mileage': 50000, 'component_count': 4, 'estimated_cost': 950000},
-            {'car_brand': 'Honda', 'car_model': 'HR-V', 'car_year': 2021, 'service_type': 'AC Service', 'mileage': 28000, 'component_count': 3, 'estimated_cost': 450000},
-            {'car_brand': 'Daihatsu', 'car_model': 'Xenia', 'car_year': 2017, 'service_type': 'Servis Rutin', 'mileage': 85000, 'component_count': 3, 'estimated_cost': 300000},
-        ]
-        df = pd.DataFrame(data)
-        df.to_csv(CSV_PATH, index=False)
+AKAR = Path(__file__).parent
+DATA = AKAR / 'data' / 'dataset_sementara.csv'
+MODEL = AKAR / 'saved_models' / 'model_cost.pkl'
 
-    return df
+# Layanan dengan contoh lebih sedikit dari ini tidak diprediksi.
+MIN_CONTOH = 20
 
-def train_random_forest():
-    df = load_or_create_dataset()
 
-    print(f"✅ Total data murni yang dimuat: {len(df)} baris")
+def muat_data():
+    if not DATA.exists():
+        sys.exit(f'{DATA} belum ada. Jalankan siapkan_data.py lebih dulu.')
+    data = pd.read_csv(DATA)
+    fitur = pd.DataFrame([
+        baris(d.merek, d.model, d.tahun, d.kilometer, d.kelompok.split('|'),
+              motor=d.jenis_kendaraan == 'motor')
+        for d in data.itertuples()
+    ], columns=KOLOM)
+    return data, fitur
 
-    # Features & Target
-    X = df[['car_brand', 'car_model', 'car_year', 'service_type', 'mileage', 'component_count']]
-    y_cost = df['estimated_cost']
 
-    categorical_features = ['car_brand', 'car_model', 'service_type']
-    numerical_features = ['car_year', 'mileage', 'component_count']
-
-    preprocessor = ColumnTransformer(
-        transformers=[
-            ('cat', OneHotEncoder(handle_unknown='ignore'), categorical_features),
-            ('num', 'passthrough', numerical_features)
-        ]
-    )
-
-    # Pipeline
-    model_cost_pipeline = Pipeline([
-        ('preprocessor', preprocessor),
-        ('regressor', RandomForestRegressor(n_estimators=100, random_state=42))
+def olah(angka='passthrough'):
+    # Merek dan model yang muncul kurang dari 5 kali, atau tidak ada di data
+    # latih, masuk ke satu kategori "jarang".
+    return ColumnTransformer([
+        ('kategori', OneHotEncoder(handle_unknown='infrequent_if_exist',
+                                   min_frequency=5, sparse_output=False),
+         KATEGORI),
+        ('angka', angka, ANGKA),
+        ('layanan', 'passthrough', SEMUA_KELOMPOK),
     ])
 
-    # If dataset has enough rows, perform train-test split for evaluation
-    if len(df) >= 10:
-        X_train, X_test, y_cost_train, y_cost_test = train_test_split(
-            X, y_cost, test_size=0.2, random_state=42
-        )
 
-        model_cost_pipeline.fit(X_train, y_cost_train)
+def random_forest(seed=42):
+    # Hyperparameter yang paling sering terpilih lewat GridSearchCV pada uji
+    # awal data mobil.
+    return make_pipeline(olah(), RandomForestRegressor(
+        n_estimators=200, max_features=0.3, min_samples_leaf=2,
+        random_state=seed, n_jobs=4))
 
-        # Cost Evaluation
-        y_cost_pred = model_cost_pipeline.predict(X_test)
-        mape_cost = mean_absolute_percentage_error(y_cost_test, y_cost_pred) * 100
-        r2_cost = r2_score(y_cost_test, y_cost_pred)
-        rmse_cost = np.sqrt(mean_squared_error(y_cost_test, y_cost_pred))
 
-        print("\n📈 === METRIK HASIL EVALUASI MODEL RANDOM FOREST ===")
-        print(f"• MAPE (Akurasi Error Biaya)  : {mape_cost:.2f}%")
-        print(f"• R-Squared (R² Biaya)       : {r2_cost:.4f}")
-        print(f"• RMSE (Akar Error Biaya)    : Rp {rmse_cost:,.0f}")
-        print("===================================================\n")
+def evaluasi(data, fitur):
+    mobil = np.flatnonzero(data.jenis_kendaraan == 'mobil')
+    motor = np.flatnonzero(data.jenis_kendaraan == 'motor')
+    biaya = data.biaya_akhir.to_numpy(float)
+    hasil = []
+    pembagian = GroupShuffleSplit(10, test_size=0.2, random_state=42)
+    for seed, (latih, uji) in enumerate(pembagian.split(
+            mobil, groups=data.kode_kendaraan.iloc[mobil])):
+        latih, uji = mobil[latih], mobil[uji]
+        gabungan = np.r_[latih, motor]
+        rata = data.iloc[latih].groupby('kelompok').biaya_akhir.mean()
+        prediksi = {
+            'Rata-rata per kelompok': data.kelompok.iloc[uji].map(rata)
+            .fillna(biaya[latih].mean()),
+        }
+        for nama, model in {
+            'Regresi linear': make_pipeline(olah(StandardScaler()),
+                                            LinearRegression()),
+            'Random Forest': random_forest(seed),
+        }.items():
+            model.fit(fitur.iloc[gabungan], biaya[gabungan])
+            prediksi[nama] = model.predict(fitur.iloc[uji])
+        for nama, nilai in prediksi.items():
+            hasil.append({
+                'model': nama,
+                'MAE': mean_absolute_error(biaya[uji], nilai),
+                'RMSE': mean_squared_error(biaya[uji], nilai) ** 0.5,
+                'R2': r2_score(biaya[uji], nilai),
+                'MAPE': 100 * mean_absolute_percentage_error(biaya[uji],
+                                                             nilai),
+            })
+    return pd.DataFrame(hasil).groupby('model').mean()
 
-    # Fit full dataset for final deployment
-    model_cost_pipeline.fit(X, y_cost)
 
-    # Save model
-    os.makedirs(SAVED_MODELS_DIR, exist_ok=True)
-    joblib.dump(model_cost_pipeline, os.path.join(SAVED_MODELS_DIR, 'model_cost.pkl'))
+def main():
+    data, fitur = muat_data()
+    mobil = data.jenis_kendaraan == 'mobil'
+    print(f'{len(data)} transaksi: {mobil.sum()} mobil, {(~mobil).sum()} motor')
 
-    print(f"💾 Model Random Forest berhasil disimpan ke folder '{SAVED_MODELS_DIR}/'")
+    metrik = evaluasi(data, fitur)
+    print('\nRata-rata 10 pengujian pada data mobil')
+    print(metrik.round({'MAE': 0, 'RMSE': 0, 'R2': 3, 'MAPE': 1}).to_string())
+
+    contoh = {nama: int(fitur.loc[mobil, penentu].any(axis=1).sum())
+              for nama, (_, penentu) in LAYANAN.items()}
+    layanan = [nama for nama, jumlah in contoh.items() if jumlah >= MIN_CONTOH]
+    print('\nContoh servis mobil per layanan katalog:', contoh)
+
+    model = random_forest().fit(fitur, data.biaya_akhir)
+    # Satu permintaan API hanya berisi satu baris; tanpa thread lebih cepat.
+    model[-1].set_params(n_jobs=1)
+    MODEL.parent.mkdir(exist_ok=True)
+    joblib.dump({'model': model, 'layanan': layanan,
+                 'metrik': metrik.loc['Random Forest'].to_dict()},
+                MODEL, compress=3)
+    print(f'\nModel disimpan ke {MODEL} ({MODEL.stat().st_size / 1e6:.0f} MB)')
+
 
 if __name__ == '__main__':
-    train_random_forest()
+    main()

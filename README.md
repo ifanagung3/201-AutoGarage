@@ -68,22 +68,42 @@ flutter pub get
 flutter run
 ```
 
-URL API prediksi dapat ditentukan dengan `--dart-define=ML_API_URL=<URL>`.
-Untuk menjalankan backend lokal dari **perangkat Android fisik**, jalankan
-server di komputer dengan `python_backend/app.py`, pastikan perangkat dan
-komputer berada di jaringan yang sama, lalu gunakan alamat IPv4 komputer:
+Kalkulator memakai harga katalog di aplikasi, tanpa server. Konfirmasi booking
+menampilkan harga katalog dan, di sampingnya, prediksi Random Forest dari REST
+API. Bila API tidak bisa dihubungi, booking tetap berjalan dengan harga katalog.
 
-```powershell
-flutter run -d <device-id> --dart-define=ML_API_URL=http://<IP-KOMPUTER>:5000/predict
+### 2. Jalankan API Prediksi (Random Forest):
+```bash
+cd python_backend
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python siapkan_data.py <folder Trust> <data_wo.xlsx>
+.venv/bin/python train_model.py
+.venv/bin/python app.py
 ```
 
-Contoh, ganti `192.168.1.10` dengan alamat IPv4 komputer yang terlihat di
-`ipconfig`. Izinkan koneksi masuk ke port `5000` di Windows Firewall bila
-diperlukan. Pada build debug, HTTP hanya diizinkan untuk alamat localhost atau
-jaringan privat; emulator Android memakai default `10.0.2.2`. Build release
-harus diberi URL HTTPS yang telah di-deploy, misalnya
-`--dart-define=ML_API_URL=https://api.example.com/predict`. Jika URL release
-kosong atau bukan HTTPS, aplikasi memakai estimator lokal di perangkat.
+Data latihnya masih data sementara dari dua bengkel lain (mobil dan motor),
+bukan data 201 Auto Garage. Data dan model hasil latihan tidak masuk Git.
+Ganti Ban, Tuning ECU, Purging Diesel, dan Downpipe belum punya contoh yang
+cukup, jadi API menjawab 422 dan aplikasi menulis "Belum tersedia".
+
+API berjalan di port `5001`. Build debug di emulator Android dan simulator iOS
+langsung memakai server di komputer yang sama. Untuk **ponsel fisik**, pastikan
+ponsel dan komputer berada di jaringan yang sama, lalu berikan alamat IPv4
+komputer:
+
+```bash
+flutter run -d <device-id> --dart-define=ML_API_URL=http://<IP-KOMPUTER>:5001/predict
+```
+
+Kalau router memblokir sambungan antarperangkat, colokkan iPhone ke Mac dan pakai
+nama Mac: `http://<LocalHostName>.local:5001/predict` (`scutil --get LocalHostName`).
+
+HTTP hanya diizinkan pada build debug dan profile untuk localhost, nama `.local`,
+atau jaringan privat.
+Build release harus diberi URL HTTPS yang telah di-deploy, misalnya
+`--dart-define=ML_API_URL=https://api.example.com/predict`; tanpa itu estimasi
+ditulis "Belum tersedia".
 
 ---
 

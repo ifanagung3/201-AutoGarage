@@ -298,7 +298,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                     borderRadius: AppRadius.mdAll,
                                   ),
                                   child: const Icon(
-                                    Icons.auto_awesome_rounded,
+                                    Icons.calculate_outlined,
                                     color: AppColors.accentRed,
                                     size: 24,
                                   ),
@@ -310,7 +310,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        'Kalkulator Estimasi AI',
+                                        'Kalkulator Estimasi Biaya',
                                         style: context.text.body.copyWith(
                                           fontWeight: FontWeight.w700,
                                           color: Colors.white,

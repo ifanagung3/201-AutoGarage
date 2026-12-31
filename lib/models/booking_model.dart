@@ -33,6 +33,10 @@ class BookingModel {
   final DateTime bookingDate;
   final String bookingTime;
   final double estimatedCost;
+
+  /// Prediksi Random Forest yang dilihat pelanggan saat memesan; null bila
+  /// waktu itu tidak tersedia.
+  final double? predictedCost;
   final String
       status; // 'Menunggu', 'Proses Pengecekan', 'Sedang Dikerjakan', 'Quality Check', 'Selesai', 'Dibatalkan'
   final int currentStep;
@@ -54,6 +58,7 @@ class BookingModel {
     required this.bookingDate,
     required this.bookingTime,
     required this.estimatedCost,
+    this.predictedCost,
     required this.status,
     required this.currentStep,
     required this.totalSteps,
@@ -81,6 +86,9 @@ class BookingModel {
       bookingDate: asDateOrNull(data['bookingDate']) ?? now,
       bookingTime: asString(data['bookingTime'], fallback: '09:00'),
       estimatedCost: asDouble(data['estimatedCost']).clamp(0, double.maxFinite),
+      predictedCost: data['predictedCost'] == null
+          ? null
+          : asDouble(data['predictedCost']),
       status: asString(data['status'], fallback: BookingStatus.waiting),
       currentStep: asInt(data['currentStep'], fallback: 1).clamp(0, totalSteps),
       totalSteps: totalSteps,
@@ -103,6 +111,7 @@ class BookingModel {
       'bookingDate': Timestamp.fromDate(bookingDate),
       'bookingTime': bookingTime,
       'estimatedCost': estimatedCost,
+      if (predictedCost != null) 'predictedCost': predictedCost,
       'status': status,
       'currentStep': currentStep,
       'totalSteps': totalSteps,

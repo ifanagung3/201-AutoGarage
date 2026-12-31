@@ -114,6 +114,7 @@ class BookingService {
     required DateTime bookingDate,
     required String bookingTime,
     required double estimatedCost,
+    double? predictedCost,
     String? notes,
     // Booking walk-in dari admin tidak ikut kuota per jam.
     bool enforceCapacity = true,
@@ -142,6 +143,7 @@ class BookingService {
       bookingDate: storedBookingDate(bookingDate),
       bookingTime: bookingTime,
       estimatedCost: estimatedCost,
+      predictedCost: predictedCost,
       status: BookingStatus.waiting,
       currentStep: 1,
       totalSteps: 5,
@@ -163,7 +165,11 @@ class BookingService {
     // Bila pelanggan lain mengubah slot di antara baca dan tulis transaksi,
     // aturan menolak tulisan yang dihitung dari data lama. Coba lagi selama
     // kursi masih ada; bila penuh, beri tahu pelanggan.
+    // Percobaan terakhir tanpa prediksi: aturan server yang belum mengenal
+    // predictedCost tidak boleh menggagalkan booking.
     for (var attempt = 1;; attempt++) {
+      final data = newBooking.toFirestore();
+      if (attempt == _bookingAttempts) data.remove('predictedCost');
       try {
         await _db.runTransaction((tx) async {
           final slot = await tx.get(slotRef);
@@ -191,7 +197,7 @@ class BookingService {
           // profil; displayName akun login bisa berbeda (mis. nama Google).
           final profileName = profile.data()?['name'];
           tx.set(docRef, {
-            ...newBooking.toFirestore(),
+            ...data,
             if (profileName is String) 'userName': profileName,
             'slotId': slotId,
           });

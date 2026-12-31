@@ -9,6 +9,7 @@ class GarageService {
     required this.description,
     required this.priceLabel,
     required this.basePrice,
+    this.maxPrice,
     required this.group,
     required this.icon,
     this.priceNote,
@@ -27,6 +28,7 @@ class GarageService {
       description: asString(json['description']),
       priceLabel: asString(json['priceLabel']),
       basePrice: asInt(json['basePrice']),
+      maxPrice: json['maxPrice'] == null ? null : asInt(json['maxPrice']),
       group: asString(json['group'], fallback: 'Lainnya'),
       icon: iconFor(asStringOrNull(json['icon'])),
       priceNote: asStringOrNull(json['priceNote']),
@@ -42,6 +44,7 @@ class GarageService {
         'description': description,
         'priceLabel': priceLabel,
         'basePrice': basePrice,
+        'maxPrice': maxPrice,
         'group': group,
         'icon': iconKeyOf(icon),
         'priceNote': priceNote,
@@ -79,6 +82,9 @@ class GarageService {
   final String description;
   final String priceLabel;
   final int basePrice;
+
+  /// Batas atas harga katalog; null kalau harganya tetap.
+  final int? maxPrice;
   final String group;
   final IconData icon;
   final String? priceNote;
@@ -194,6 +200,7 @@ class GarageServiceCatalog {
       description: 'Optimasi kurva torsi dan tenaga; dyno baseline termasuk.',
       priceLabel: 'Rp 800.000–2.500.000',
       basePrice: 800000,
+      maxPrice: 2500000,
       group: 'Performa & Diesel',
       icon: Icons.memory_outlined,
       priceNote: 'Harga akhir mengikuti kendaraan dan pilihan stage.',
@@ -219,6 +226,17 @@ class GarageServiceCatalog {
       icon: Icons.air_outlined,
     ),
   ];
+
+  /// Layanan untuk kalkulator estimasi: nama layanan, atau layanan pertama
+  /// dari satu kategori.
+  static GarageService? forEstimation(String nameOrCategory) {
+    final named = findByName(nameOrCategory);
+    if (named != null) return named;
+    for (final service in services) {
+      if (service.estimationCategory == nameOrCategory) return service;
+    }
+    return null;
+  }
 
   static GarageService? findByName(String? name) {
     for (final service in services) {
