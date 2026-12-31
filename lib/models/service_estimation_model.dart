@@ -27,7 +27,6 @@ class ServiceEstimationResult {
   final double maxCost;
   final double laborCost;
   final double sparepartCost;
-  final int estimatedDurationMinutes;
   final double? confidenceScore;
   final Map<String, double> featureImportance;
 
@@ -37,7 +36,6 @@ class ServiceEstimationResult {
     required this.maxCost,
     required this.laborCost,
     required this.sparepartCost,
-    required this.estimatedDurationMinutes,
     required this.confidenceScore,
     required this.featureImportance,
   });
