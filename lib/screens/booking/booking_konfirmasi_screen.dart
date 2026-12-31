@@ -30,7 +30,6 @@ class _BookingKonfirmasiScreenState extends State<BookingKonfirmasiScreen> {
   bool _isPredicting = true;
   bool _hasAiEstimate = false;
 
-  double _estimatedDurationHours = 3.8;
   String _recommendation = '';
 
   GarageService? get _service =>
@@ -65,7 +64,6 @@ class _BookingKonfirmasiScreenState extends State<BookingKonfirmasiScreen> {
 
     if (mounted) {
       setState(() {
-        _estimatedDurationHours = result.estimatedDuration;
         _recommendation = result.recommendation;
         _isPredicting = false;
         _hasAiEstimate = true;
@@ -178,7 +176,7 @@ class _BookingKonfirmasiScreenState extends State<BookingKonfirmasiScreen> {
                   child: ListView(
                     padding: const EdgeInsets.all(20),
                     children: [
-                      // Catalog price and optional AI duration estimate.
+                      // Catalog price and optional AI recommendation.
                       Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
@@ -206,7 +204,7 @@ class _BookingKonfirmasiScreenState extends State<BookingKonfirmasiScreen> {
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: Text(
-                                    'Harga & estimasi layanan',
+                                    'Harga layanan',
                                     style: context.text.body.copyWith(
                                       fontWeight: FontWeight.bold,
                                       color: AppColors.textPrimary,
@@ -231,7 +229,10 @@ class _BookingKonfirmasiScreenState extends State<BookingKonfirmasiScreen> {
                                 ),
                               ),
                             ],
-                            const Divider(height: 20),
+                            if (_isPredicting ||
+                                _hasAiEstimate ||
+                                widget.draft.serviceOption != null)
+                              const Divider(height: 20),
                             if (_isPredicting)
                               const Padding(
                                 padding: EdgeInsets.symmetric(vertical: 12),
@@ -247,20 +248,12 @@ class _BookingKonfirmasiScreenState extends State<BookingKonfirmasiScreen> {
                               )
                             else if (_hasAiEstimate) ...[
                               _DetailRow(
-                                label: 'Perkiraan waktu (AI)',
-                                value:
-                                    '${_estimatedDurationHours.toStringAsFixed(1)} jam',
-                              ),
-                              const SizedBox(height: 10),
-                              _DetailRow(
                                 label: 'Rekomendasi AI',
                                 value: _recommendation,
                               ),
-                            ] else ...[
+                            ] else if (widget.draft.serviceOption != null) ...[
                               Text(
-                                widget.draft.serviceOption == null
-                                    ? 'Estimasi waktu tersedia setelah pemeriksaan bengkel.'
-                                    : 'Estimasi waktu dan harga final ${widget.draft.serviceOption} dikonfirmasi setelah pemeriksaan kendaraan.',
+                                'Harga final ${widget.draft.serviceOption} dikonfirmasi setelah pemeriksaan kendaraan.',
                                 style: context.text.small.copyWith(
                                   color: AppColors.textMuted,
                                 ),

@@ -8,13 +8,11 @@ import 'cache_service.dart';
 
 class MlApiPredictionResult {
   final double estimatedCost;
-  final double estimatedDuration;
   final String recommendation;
   final bool isFromRemoteApi;
 
   MlApiPredictionResult({
     required this.estimatedCost,
-    required this.estimatedDuration,
     required this.recommendation,
     required this.isFromRemoteApi,
   });
@@ -170,7 +168,6 @@ class RandomForestService {
 
           final result = MlApiPredictionResult(
             estimatedCost: (data['estimated_cost'] as num).toDouble(),
-            estimatedDuration: (data['estimated_duration'] as num).toDouble(),
             recommendation:
                 data['recommendation'] ?? "Pemeriksaan berkala rutin",
             isFromRemoteApi: true,
@@ -257,7 +254,6 @@ class RandomForestService {
 
     return MlApiPredictionResult(
       estimatedCost: result.estimatedCost,
-      estimatedDuration: result.estimatedDurationMinutes / 60.0,
       recommendation:
           'Disarankan melakukan pemeriksaan filter udara & pembersihan komponen berkala',
       isFromRemoteApi: false,
@@ -597,32 +593,25 @@ class RandomForestService {
 
     double laborCost = 80000;
     double sparepartCost = 0;
-    int duration = 45;
 
     switch (input.category) {
       case 'Servis Rutin':
         laborCost = 75000;
-        duration = 45;
         break;
       case 'Tune Up':
         laborCost = 150000;
-        duration = 90;
         break;
       case 'AC Service':
         laborCost = 120000;
-        duration = 60;
         break;
       case 'Ganti Ban':
         laborCost = 50000;
-        duration = 30;
         break;
       case 'Kaki-kaki':
         laborCost = 250000;
-        duration = 120;
         break;
       case 'Overhaul Mesin':
         laborCost = 800000;
-        duration = 300;
         break;
     }
 
@@ -651,7 +640,6 @@ class RandomForestService {
       maxCost: (finalEstimate * 1.1 / 5000).round() * 5000,
       laborCost: laborCost,
       sparepartCost: sparepartCost,
-      estimatedDurationMinutes: duration,
       confidenceScore: null,
       featureImportance: const {},
     );

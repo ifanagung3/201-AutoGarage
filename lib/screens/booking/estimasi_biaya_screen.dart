@@ -634,12 +634,6 @@ class _EstimasiBiayaScreenState extends State<EstimasiBiayaScreen> {
                                     .format(_result!.sparepartCost),
                                 icon: Icons.extension,
                               ),
-                              _CostDetailTile(
-                                title: 'Durasi',
-                                value:
-                                    '${_result!.estimatedDurationMinutes} Mnt',
-                                icon: Icons.timer,
-                              ),
                             ],
                           ),
                           const SizedBox(height: 20),

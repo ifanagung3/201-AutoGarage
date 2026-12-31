@@ -8,19 +8,16 @@ from datetime import datetime
 app = Flask(__name__)
 CORS(app)
 
-# Load Trained Models
+# Load Trained Model
 MODEL_COST_PATH = 'saved_models/model_cost.pkl'
-MODEL_DURATION_PATH = 'saved_models/model_duration.pkl'
 
 model_cost = None
-model_duration = None
 
-if os.path.exists(MODEL_COST_PATH) and os.path.exists(MODEL_DURATION_PATH):
+if os.path.exists(MODEL_COST_PATH):
     model_cost = joblib.load(MODEL_COST_PATH)
-    model_duration = joblib.load(MODEL_DURATION_PATH)
-    print("✅ Models loaded successfully.")
+    print("✅ Model loaded successfully.")
 else:
-    print("⚠️ Saved models not found. Please run train_model.py first.")
+    print("⚠️ Saved model not found. Please run train_model.py first.")
 
 def generate_recommendation(service_type, mileage, component_count):
     recommendations = []
@@ -94,22 +91,18 @@ def predict():
             'component_count': component_count
         }])
 
-        if model_cost and model_duration:
+        if model_cost:
             pred_cost = float(model_cost.predict(input_df)[0])
-            pred_duration = float(model_duration.predict(input_df)[0])
         else:
-            # Fallback estimation if model files not present
+            # Fallback estimation if model file not present
             pred_cost = 350000 + (component_count * 150000)
-            pred_duration = 2.5 + (component_count * 0.3)
 
         # Round cost to nearest 5000
         estimated_cost = round(pred_cost / 5000) * 5000
-        estimated_duration = round(pred_duration, 1)
         recommendation = generate_recommendation(service_type, mileage, component_count)
 
         return jsonify({
             "estimated_cost": estimated_cost,
-            "estimated_duration": estimated_duration,
             "recommendation": recommendation,
             "status": "success"
         }), 200
