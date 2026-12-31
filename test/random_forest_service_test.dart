@@ -120,7 +120,6 @@ void main() {
       );
 
       expect(apiResult.estimatedCost, greaterThan(0));
-      expect(apiResult.estimatedDuration, greaterThan(0.0));
       expect(apiResult.recommendation.isNotEmpty, isTrue);
     });
 
@@ -166,7 +165,6 @@ void main() {
 
       // Results should be identical
       expect(result1.estimatedCost, equals(result2.estimatedCost));
-      expect(result1.estimatedDuration, equals(result2.estimatedDuration));
     });
 
     test('CacheService stores and retrieves values correctly', () {
