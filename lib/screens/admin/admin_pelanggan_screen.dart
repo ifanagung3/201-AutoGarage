@@ -1,3 +1,4 @@
+import 'widgets/admin_card_grid.dart';
 import '../../core/config/firebase_backend.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -184,28 +185,26 @@ class _AdminPelangganScreenState extends State<AdminPelangganScreen> {
                                       : 'Pelanggan tidak ditemukan');
                             }
 
-                            return ListView.separated(
+                            return AdminCardGrid(
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 16, vertical: 8),
-                              itemCount: filtered.length + (hasMore ? 1 : 0),
-                              separatorBuilder: (_, __) =>
-                                  const SizedBox(height: 12),
-                              itemBuilder: (context, index) => index ==
-                                      filtered.length
+                              itemCount: filtered.length,
+                              footer: hasMore
                                   ? AppLoadMoreButton(
                                       onPressed: _loadMore,
                                       loading: _loadingMore)
-                                  : AppFadeIn(
-                                      index: index,
-                                      child: (() {
-                                        final pelanggan = filtered[index];
-                                        return _PelangganCard(
-                                            pelanggan: pelanggan,
-                                            bookingCount: widget.bookingCount ??
-                                                BookingService.instance
-                                                    .countCustomerBookings);
-                                      })(),
-                                    ),
+                                  : null,
+                              itemBuilder: (context, index) => AppFadeIn(
+                                index: index,
+                                child: (() {
+                                  final pelanggan = filtered[index];
+                                  return _PelangganCard(
+                                      pelanggan: pelanggan,
+                                      bookingCount: widget.bookingCount ??
+                                          BookingService
+                                              .instance.countCustomerBookings);
+                                })(),
+                              ),
                             );
                           },
                         )),
@@ -325,6 +324,7 @@ class _PelangganCard extends StatelessWidget {
           IconButton(
             icon: const Icon(Icons.info_outline_rounded,
                 color: AppColors.primary),
+            tooltip: 'Detail pelanggan',
             onPressed: () => _showDetailDialog(context),
           ),
         ],
@@ -346,29 +346,31 @@ class _InfoRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 80,
+            width: 104,
             child: Text(label,
                 style: context.text.small.copyWith(
                     color: AppColors.textMuted, fontWeight: FontWeight.w500)),
           ),
           Expanded(
             child: isStatus
-                ? Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: value == 'Aktif'
-                          ? AppColors.success.withValues(alpha: 0.2)
-                          : AppColors.danger.withValues(alpha: 0.2),
-                      borderRadius: AppRadius.smAll,
-                    ),
-                    child: Text(value,
-                        style: context.text.small.copyWith(
-                            color: value == 'Aktif'
-                                ? AppColors.success
-                                : AppColors.danger,
-                            fontWeight: FontWeight.bold)),
-                  )
+                ? Align(
+                    alignment: Alignment.centerLeft,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: value == 'Aktif'
+                            ? AppColors.success.withValues(alpha: 0.2)
+                            : AppColors.danger.withValues(alpha: 0.2),
+                        borderRadius: AppRadius.smAll,
+                      ),
+                      child: Text(value,
+                          style: context.text.small.copyWith(
+                              color: value == 'Aktif'
+                                  ? AppColors.success
+                                  : AppColors.danger,
+                              fontWeight: FontWeight.bold)),
+                    ))
                 : Text(value,
                     style: context.text.small.copyWith(
                         color: AppColors.textPrimary,

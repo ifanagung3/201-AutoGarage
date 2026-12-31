@@ -1,3 +1,4 @@
+import 'widgets/admin_card_grid.dart';
 import 'widgets/admin_data_error.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -55,10 +56,8 @@ class AdminEstimasiScreen extends StatelessWidget {
                             title: 'Tidak ada booking aktif untuk estimasi');
                       }
 
-                      return ListView.separated(
-                        padding: const EdgeInsets.all(16),
+                      return AdminCardGrid(
                         itemCount: activeBookings.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 12),
                         itemBuilder: (context, index) => AppFadeIn(
                           index: index,
                           child: (() {
@@ -87,12 +86,15 @@ class _EstimasiCard extends StatelessWidget {
     showModalBottomSheet(
       context: context,
       backgroundColor: AppColors.cardBg,
+      // Tanpa ini tinggi sheet dibatasi dan tombol Simpan tertutup keyboard.
+      isScrollControlled: true,
+      useSafeArea: true,
       shape: const RoundedRectangleBorder(
           borderRadius:
               BorderRadius.vertical(top: Radius.circular(AppRadius.xl))),
       builder: (ctx) => AppControllerScope(
           controllers: [controller],
-          child: Padding(
+          child: SingleChildScrollView(
             padding: EdgeInsets.only(
                 left: 20,
                 right: 20,

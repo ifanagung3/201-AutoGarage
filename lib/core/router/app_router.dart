@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'admin_route_policy.dart';
 import '../config/firebase_backend.dart';
@@ -61,9 +62,14 @@ const _unverifiedAllowedPaths = {
 };
 
 final appRouter = GoRouter(
-  initialLocation: '/splash',
+  initialLocation: kIsWeb ? '/admin' : '/splash',
   redirect: (context, state) async {
     final path = state.matchedLocation;
+
+    if (kIsWeb) {
+      final target = webAdminRedirect(path);
+      if (target != null) return target;
+    }
 
     if (Firebase.apps.isNotEmpty) {
       final user = FirebaseBackend.auth.currentUser;
@@ -86,7 +92,8 @@ final appRouter = GoRouter(
     }
 
     final allowed = await AdminAccessService.instance.isCurrentUserAdmin();
-    return allowed ? null : '/home';
+    if (allowed) return null;
+    return kIsWeb ? '/admin-login' : '/home';
   },
   routes: [
     _page(

@@ -1,4 +1,5 @@
 import 'core/config/firebase_backend.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -83,7 +84,8 @@ class AutoGarageApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
-      title: '201 Auto Garage',
+      // Di web menjadi judul tab browser.
+      title: kIsWeb ? '201 Auto Garage Admin' : '201 Auto Garage',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       // Warna ikon status bar (jam, baterai) mengikuti halaman yang tampil.

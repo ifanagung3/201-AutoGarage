@@ -189,8 +189,12 @@ class AuthService {
 
   /// Sign Out
   Future<void> signOut() async {
-    await signOutGoogle();
-    await FacebookAuth.instance.logOut();
+    // Web hanya login lewat email; plugin Google di sana butuh client ID dan
+    // akan gagal sebelum sesi Firebase sempat dihapus.
+    if (!kIsWeb) {
+      await signOutGoogle();
+      await FacebookAuth.instance.logOut();
+    }
     await _auth.signOut();
   }
 
